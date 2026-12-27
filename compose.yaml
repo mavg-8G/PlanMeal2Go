@@ -1,0 +1,74 @@
+x-app-image: &app-image
+  image: planmeal2go:local
+  build: .
+
+x-app-database: &app-database
+  DB_HOST: db
+  DB_PORT: "1433"
+  DB_NAME: planmeal
+  DB_USER: planmeal_app
+  DB_PASSWORD: ${MSSQL_APP_PASSWORD:?Define MSSQL_APP_PASSWORD}
+  DB_TRUST_SERVER_CERTIFICATE: "true"
+
+x-sql-server: &sql-server
+  image: mcr.microsoft.com/mssql/server:2025-latest
+  healthcheck:
+    test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SET NOCOUNT ON; SELECT 1' > /dev/null"]
+    interval: 5s
+    timeout: 5s
+    retries: 24
+    start_period: 30s
+
+services:
+  app:
+    <<: *app-image
+    init: true
+    environment:
+      <<: *app-database
+      ORIGIN: ${ORIGIN:?Define ORIGIN}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Define BETTER_AUTH_SECRET}
+      OWNER_SETUP_KEY: ${OWNER_SETUP_KEY:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  db-init:
+    <<: *app-image
+    command: ["node", "scripts/migrate.mjs", "--bootstrap"]
+    environment:
+      <<: *app-database
+      DB_BOOTSTRAP_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    <<: *sql-server
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD}
+    volumes:
+      - sql_data:/var/opt/mssql
+    restart: unless-stopped
+  test-db:
+    <<: *sql-server
+    profiles: ["test"]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${TEST_DB_PASSWORD:-PlanMeal_Test_2025!}
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-11433}:1433"
+    volumes:
+      - sql_test_data:/var/opt/mssql
+
+volumes:
+  sql_data:
+  sql_test_data:

@@ -1,0 +1,105 @@
+import { randomUUID } from 'node:crypto';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connectDatabase, databaseOptions } from '../scripts/database.mjs';
+import { migrate } from '../scripts/migrate.mjs';
+import {
+  acceptInvitation, createHousehold, createInvitation, listHouseholds,
+  readHousehold, readInvitation, removeMember, revokeInvitation
+} from '../src/lib/server/households';
+import { allowLogin } from '../src/lib/server/login-limit';
+
+const suffix = randomUUID();
+const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.test` };
+const partner = { id: `partner-${suffix}`, email: `partner-${suffix}@example.test` };
+const stranger = { id: `stranger-${suffix}`, email: `stranger-${suffix}@example.test` };
+const limitedEmail = `tries-${suffix}@example.test`;
+
+describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
+  let db: ReturnType<typeof connectDatabase>;
+  let migrated = false;
+  const households: string[] = [];
+
+  async function createHome(name: string, timezone = 'UTC') {
+    const id = await createHousehold(db, owner.id, name, timezone);
+    households.push(id);
+    return id;
+  }
+
+  beforeAll(async () => {
+    db = connectDatabase(databaseOptions(process.env, 'TEST_'));
+    await migrate(db);
+    await migrate(db);
+    migrated = true;
+    for (const person of [owner, partner, stranger]) {
+      await sql`INSERT INTO dbo.[user] (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+    }
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    try {
+      if (migrated) {
+        for (const id of households) await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
+        await sql`DELETE FROM dbo.[user] WHERE id IN (${owner.id}, ${partner.id}, ${stranger.id})`.execute(db);
+        await sql`DELETE FROM dbo.login_attempts WHERE email = ${limitedEmail}`.execute(db);
+      }
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('crea el hogar y aísla las lecturas y escrituras de otra cuenta', async () => {
+    const id = await createHome('Nuestra casa', 'America/Lima');
+    expect(await listHouseholds(db, owner.id)).toContainEqual({ id, name: 'Nuestra casa', timezone: 'America/Lima', role: 'owner' });
+    expect(await listHouseholds(db, stranger.id)).toEqual([]);
+    expect(await readHousehold(db, id, stranger.id)).toBeNull();
+    expect(await createInvitation(db, id, stranger.id, partner.email)).toBeNull();
+  });
+
+  it('vincula el enlace al correo y lo consume una sola vez bajo concurrencia', async () => {
+    const id = await createHome('Compartido');
+    const token = (await createInvitation(db, id, owner.id, partner.email))!;
+    expect(await readInvitation(db, token)).toEqual({ email: partner.email, name: 'Compartido' });
+    expect(await acceptInvitation(db, token, stranger)).toBeNull();
+    const results = await Promise.all([acceptInvitation(db, token, partner), acceptInvitation(db, token, partner)]);
+    expect(results.filter(Boolean)).toEqual([id]);
+    expect(await readInvitation(db, token)).toBeNull();
+    expect(await listHouseholds(db, partner.id)).toContainEqual({ id, name: 'Compartido', timezone: 'UTC', role: 'member' });
+    expect((await readHousehold(db, id, partner.id))?.members.map((member) => member.email)).toEqual([owner.email, partner.email]);
+    expect(await createInvitation(db, id, partner.id, stranger.email)).toBeNull();
+  });
+
+  it('rechaza enlaces caducados y revocados y comprueba el rol', async () => {
+    const id = await createHome('Caducidad');
+    const expired = (await createInvitation(db, id, owner.id, partner.email))!;
+    await sql`UPDATE dbo.invitations SET expires_at = DATEADD(second, -1, SYSUTCDATETIME()) WHERE household_id = ${id}`.execute(db);
+    expect(await readInvitation(db, expired)).toBeNull();
+    expect(await acceptInvitation(db, expired, partner)).toBeNull();
+
+    const token = (await createInvitation(db, id, owner.id, partner.email))!;
+    const invitation = (await readHousehold(db, id, owner.id))!.invitations[0];
+    expect(await revokeInvitation(db, id, stranger.id, invitation.id)).toBe(false);
+    expect(await revokeInvitation(db, id, owner.id, invitation.id)).toBe(true);
+    expect(await acceptInvitation(db, token, partner)).toBeNull();
+  });
+
+  it('permite al propietario quitar a un miembro y revoca sus invitaciones pendientes', async () => {
+    const id = await createHome('Administración');
+    const initial = (await createInvitation(db, id, owner.id, partner.email))!;
+    const pending = (await createInvitation(db, id, owner.id, partner.email))!;
+    await acceptInvitation(db, initial, partner);
+    expect(await removeMember(db, id, partner.id, owner.id)).toBe(false);
+    expect(await removeMember(db, id, owner.id, owner.id)).toBe(false);
+    expect(await removeMember(db, id, owner.id, partner.id)).toBe(true);
+    expect(await readHousehold(db, id, partner.id)).toBeNull();
+    expect(await acceptInvitation(db, pending, partner)).toBeNull();
+  });
+
+  it('limita los intentos de inicio de sesión y reabre la ventana al vencer', async () => {
+    const results = await Promise.all(Array.from({ length: 12 }, () => allowLogin(db, limitedEmail)));
+    expect(results.filter(Boolean)).toHaveLength(10);
+    await sql`UPDATE dbo.login_attempts SET window_end = DATEADD(second, -1, SYSUTCDATETIME()) WHERE email = ${limitedEmail}`.execute(db);
+    expect(await allowLogin(db, limitedEmail)).toBe(true);
+  });
+});
