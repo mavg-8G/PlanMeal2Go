@@ -62,6 +62,7 @@
     <p class="week-label">{weekLabel} <span>· {data.household.timezone}</span></p>
   </div>
   <div class="form-actions">
+    <a class="button secondary" href={`/hogares/${data.household.id}/compras?semana=${data.week.start}`}>Compras</a>
     <a class="button secondary" href={inventoryPath}>Inventario</a>
     <a class="button" href={`${base}?${query(data.week.start, data.view, { nueva: '1' })}#comida`}>Nueva comida</a>
   </div>

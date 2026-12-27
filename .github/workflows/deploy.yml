@@ -1,0 +1,97 @@
+name: Pruebas y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Pruebas con SQL Server 2025
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: planmeal2go_ci_${{ github.run_id }}
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: "11433"
+      TEST_DB_NAME: planmeal_test
+      TEST_DB_USER: sa
+      TEST_DB_PASSWORD: PlanMeal_DbTest_2025!
+      TEST_DB_TRUST_SERVER_CERTIFICATE: "true"
+      ORIGIN: http://localhost:3000
+      BETTER_AUTH_SECRET: development-only-compose-config-ci
+      MSSQL_SA_PASSWORD: PlanMeal_DbTest_2025!
+      MSSQL_APP_PASSWORD: PlanMeal_AppTest_2025!
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Comprobar el formato del repositorio
+        run: test "$(git rev-parse --show-object-format)" = sha256
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Iniciar SQL Server de pruebas
+        id: sql-server
+        run: |
+          docker compose --profile test up -d --wait --wait-timeout 240 test-db
+          npm run db:test:init
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Mostrar registros de SQL Server si fallan las pruebas
+        if: failure() && steps.sql-server.outcome != 'skipped'
+        run: docker compose --profile test logs --tail 150 test-db
+
+  deploy:
+    name: Desplegar en producción
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: planmeal2go-production
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Desplegar el commit validado por SSH
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Configura DEPLOY_HOST en production}"
+          : "${DEPLOY_USER:?Configura DEPLOY_USER en production}"
+          : "${DEPLOY_PATH:?Configura DEPLOY_PATH en production}"
+          : "${DEPLOY_SSH_KEY:?Configura DEPLOY_SSH_KEY en production}"
+          : "${DEPLOY_KNOWN_HOSTS:?Configura DEPLOY_KNOWN_HOSTS en production}"
+          test "$(git rev-parse --show-object-format)" = sha256
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          umask 077
+          key_directory="$(mktemp -d)"
+          trap 'rm -f -- "$key_directory/key" "$key_directory/known_hosts"; rmdir -- "$key_directory"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$key_directory/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$key_directory/known_hosts"
+          printf -v remote_command 'bash -s -- %q %q %q' "$DEPLOY_PATH" "$GITHUB_SHA" "$GITHUB_REPOSITORY"
+          ssh -T -l "$DEPLOY_USER" -p "$DEPLOY_PORT" -i "$key_directory/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$key_directory/known_hosts" -o ConnectTimeout=15 \
+            -- "$DEPLOY_HOST" "$remote_command" < scripts/deploy.sh

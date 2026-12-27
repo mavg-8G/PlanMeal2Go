@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { mealSlots } from '$lib/calendar';
+  import { calendarWeek, mealSlots } from '$lib/calendar';
   import { describeFree, describeQuantity, parseQuantity, quantityText } from '$lib/inventory';
   import RecordForm from './RecordForm.svelte';
   import type { PageProps } from './$types';
@@ -7,6 +7,7 @@
   let { data, form }: PageProps = $props();
   const base = $derived(`/hogares/${data.household.id}/comidas/${data.meal.id}`);
   const inventory = $derived(`/hogares/${data.household.id}/inventario`);
+  const shopping = $derived(`/hogares/${data.household.id}/compras?semana=${calendarWeek(data.meal.date).start}&comida=${data.meal.id}`);
   const slot = $derived(mealSlots.find(({ value }) => value === data.meal.slot)?.label);
   const date = $derived(new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' })
     .format(new Date(`${data.meal.date}T00:00:00Z`)));
@@ -22,6 +23,7 @@
 
 <div class="bar">
   <a href={data.calendar}>← Calendario</a>
+  {#if data.meal.status === 'planned'}<a href={`${shopping}#pendiente`}>Añadir a compras</a>{/if}
   <a href={inventory}>Inventario</a>
 </div>
 <h1 class="title">{data.meal.name}</h1>
@@ -104,6 +106,7 @@
                 <input type="hidden" name="preparationId" value={item.id} />
                 <button class="secondary">Quitar del plan</button>
               </form>
+              <a href={`${shopping}&preparacion=${item.id}#pendiente`}>Añadir a compras para {item.name}</a>
             </li>
           {/each}
         </ul>

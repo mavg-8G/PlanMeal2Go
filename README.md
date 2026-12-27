@@ -8,6 +8,10 @@ Desde el calendario, abre **Inventario** para dar de alta crudos o cocinados, ed
 
 En cada comida, **Preparar o registrar** permite reservar tandas o planear un rendimiento para días posteriores. Al registrar lo que comieron, indica los comensales, los crudos usados o las porciones tomadas de otras tandas y el rendimiento de cada preparación. Puedes indicar también las porciones servidas al cocinar o registrar solo las que sobraron. Para una comida espontánea, usa **Guardar y registrar** al crearla. El registro libera lo que sobró de la reserva. Si necesita tomar porciones reservadas para otras comidas, muestra cuáles quedarían incompletas y pide confirmación.
 
+En **Compras**, ambos miembros comparten una lista por semana. Añade artículos sueltos o usa **Añadir a compras** desde una comida o preparación. La lista agrupa el mismo producto cuando coincide la unidad y muestra qué comidas dependen de él. Si mueves una comida, sus pendientes pasan a la semana correspondiente.
+
+Al registrar una compra parcial, la app propone cubrir primero las comidas más próximas. Puedes repartir la cantidad manualmente. **Añadir al inventario** guarda toda la cantidad comprada como una tanda cruda y reserva para cada comida la parte que la cubre. Las compras registradas siguen en el historial cuando editas un pendiente o cancelas una comida.
+
 ## Ejecutar en el servidor
 
 1. Copia `.env.example` a `.env`. Define contraseñas distintas para `MSSQL_SA_PASSWORD` y `MSSQL_APP_PASSWORD` con mayúsculas, minúsculas, números y símbolos. Define `BETTER_AUTH_SECRET` y `OWNER_SETUP_KEY` con dos valores aleatorios distintos de al menos 32 caracteres. Puedes usar `openssl rand -hex 32` para cada uno de estos dos secretos.
@@ -21,6 +25,26 @@ Cada miembro puede consultar su hogar. El propietario puede generar o revocar en
 Para actualizar la aplicación, conserva `.env`, haz una copia de la base y ejecuta `docker compose up -d --build`. SQL Server conserva los datos en el volumen `sql_data`. Para cambiar una contraseña de un inicio de sesión existente, aplica el cambio en SQL Server y en la configuración de los servicios correspondientes.
 
 Si existe un despliegue anterior con PostgreSQL, conserva su volumen y su copia de seguridad. SQL Server utiliza un volumen independiente y sus migraciones crean un esquema propio. La transferencia de datos entre motores se planifica por separado.
+
+### Despliegue automático con GitHub Actions
+
+El workflow **Pruebas y despliegue** ejecuta las pruebas con SQL Server 2025 y Chromium. Un envío a `main` inicia el despliegue por SSH cuando esas pruebas pasan. También puedes lanzarlo manualmente desde `main` en la pestaña **Actions**. El checkout del runner y del servidor conservan SHA‑256.
+
+Antes del primer envío con el workflow:
+
+1. Prepara en el servidor una copia clonada del repositorio en `main`, con Docker Compose, el archivo `.env` descrito arriba y un usuario con permisos para Docker. Mantén la copia de despliegue limpia. Si el repositorio es privado, configura acceso de lectura para que ese usuario pueda ejecutar `git fetch` sin interacción. Usa Git 2.41 o posterior.
+2. En **Settings → Environments → production** del repositorio, crea estas variables y secretos.
+
+| Tipo | Nombre | Valor |
+|---|---|---|
+| Variable | `DEPLOY_HOST` | Host accesible por SSH desde el runner. |
+| Variable | `DEPLOY_USER` | Usuario SSH del servidor. |
+| Variable | `DEPLOY_PATH` | Ruta absoluta de la copia clonada, con `.env` en esa misma carpeta. |
+| Variable opcional | `DEPLOY_PORT` | Puerto SSH. El valor predeterminado es `22`. |
+| Secreto | `DEPLOY_SSH_KEY` | Clave privada de automatización autorizada para ese usuario SSH, sin frase de paso. |
+| Secreto | `DEPLOY_KNOWN_HOSTS` | Entrada de `known_hosts` con la clave de host verificada del servidor. Para un puerto distinto de 22, usa el formato `[host]:puerto`. |
+
+El servidor verifica el commit de `main`, actualiza la copia mediante avance rápido, construye la imagen y aplica las migraciones antes de recrear la aplicación. El workflow espera a que el servicio responda en `/health`. Usa la misma ruta de Compose para conservar el volumen `sql_data`. Si una variable o secreto falta, la etapa de despliegue indica cuál debe configurarse.
 
 ### Copia y restauración
 

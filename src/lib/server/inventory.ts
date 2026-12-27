@@ -8,6 +8,7 @@ import {
 import type { Database } from './db';
 import { isUuid } from './forms';
 import { householdForMember, lockHousehold } from './households';
+import { archivePreparationNeeds } from './shopping-reservations';
 
 export type BatchInfo = Omit<Batch, 'id' | 'balance'>;
 export type InventoryMeal = {
@@ -51,7 +52,7 @@ export async function inventorySnapshot(db: Database, householdId: string) {
     SELECT p.id, p.meal_id AS mealId, m.name AS mealName, m.status, m.slot, CONVERT(char(10), m.meal_date, 23) AS [date],
       p.name, p.expected_milli AS expected, p.batch_id AS batchId, p.entry_mode AS mode
     FROM dbo.meal_preparations AS p JOIN dbo.meals AS m ON m.household_id = p.household_id AND m.id = p.meal_id
-    WHERE p.household_id = ${householdId}
+    WHERE p.household_id = ${householdId} AND p.archived_at IS NULL
   `.execute(db);
   const { rows: allocations } = await sql<Allocation>`
     SELECT a.id, a.meal_id AS mealId, m.name AS mealName, CONVERT(char(10), m.meal_date, 23) AS [date], m.slot,
@@ -129,7 +130,7 @@ export function planPreparation(
     if (meal?.status !== 'planned') return null;
     const statement = id
       ? sql`UPDATE dbo.meal_preparations SET name = ${name}, expected_milli = ${expected} OUTPUT inserted.id
-          WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id}`
+          WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id} AND archived_at IS NULL`
       : sql`INSERT INTO dbo.meal_preparations (household_id, meal_id, name, expected_milli) OUTPUT inserted.id
           VALUES (${householdId}, ${meal.id}, ${name}, ${expected})`;
     return (await statement.execute(transaction)).rows.length === 1;
@@ -142,11 +143,13 @@ export function removePreparation(db: Database, householdId: string, userId: str
     const meal = await inventoryMeal(transaction, householdId, mealId);
     if (meal?.status !== 'planned') return null;
     const { rows } = await sql`
-      DELETE FROM dbo.meal_preparations OUTPUT deleted.id
-      WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id}
+      UPDATE dbo.meal_preparations SET archived_at = SYSUTCDATETIME() OUTPUT inserted.id
+      WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id} AND archived_at IS NULL
       AND NOT EXISTS (SELECT 1 FROM dbo.meal_allocations WHERE preparation_id = ${id})
     `.execute(transaction);
-    return rows.length === 1;
+    if (!rows.length) return false;
+    await archivePreparationNeeds(transaction, householdId, id);
+    return true;
   });
 }
 
