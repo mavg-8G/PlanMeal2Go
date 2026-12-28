@@ -7,13 +7,13 @@ import { register } from './accounts';
 
 test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async ({ page }) => {
   test.setTimeout(60_000);
-  const email = `kitchen-${randomUUID()}@example.test`;
+  const username = `kitchen-${randomUUID()}`;
   const db = connectDatabase(databaseOptions(process.env, 'TEST_'));
   let householdId: string | undefined;
 
   try {
     await page.goto('/acceso');
-    await register(page, 'Álex', email);
+    await register(page, 'Álex', username);
     await page.getByLabel('Nombre del hogar').fill('Nuestra cocina');
     await page.getByRole('button', { name: 'Crear hogar' }).click();
     await expect(page.getByRole('heading', { name: 'Nuestra cocina' })).toBeVisible();
@@ -69,7 +69,7 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
   } finally {
     try {
       if (householdId) await deleteTestHousehold(db, householdId);
-      await sql`DELETE FROM \`user\` WHERE email = ${email}`.execute(db);
+      await sql`DELETE FROM \`user\` WHERE username = ${username}`.execute(db);
     } finally { await db.destroy(); }
   }
 });

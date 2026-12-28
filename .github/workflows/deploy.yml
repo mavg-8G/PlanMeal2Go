@@ -2,7 +2,6 @@ name: Pruebas y despliegue
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -45,9 +44,13 @@ jobs:
         run: |
           docker compose --profile test up -d --wait --wait-timeout 240 test-db
           npm run db:test:init
-      - run: npm test
+      - name: Ejecutar pruebas unitarias y de integración con MariaDB
+        run: |
+          test -n "$TEST_DB_HOST"
+          npm test
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Ejecutar pruebas de navegador y adaptación móvil
+        run: npm run test:e2e
       - name: Mostrar registros de MariaDB si fallan las pruebas
         if: failure() && steps.mariadb.outcome != 'skipped'
         run: docker compose --profile test logs --tail 150 test-db
@@ -88,7 +91,7 @@ jobs:
           trap 'rm -f -- "$key_directory/key" "$key_directory/known_hosts"; rmdir -- "$key_directory"' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$key_directory/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$key_directory/known_hosts"
-          git archive --format=tar "$GITHUB_SHA" -- Dockerfile .dockerignore package.json package-lock.json tsconfig.json vite.config.ts src migrations-mariadb scripts | \
+          git archive --format=tar "$GITHUB_SHA" -- Dockerfile .dockerignore package.json package-lock.json tsconfig.json vite.config.ts src static migrations-mariadb scripts | \
           ssh -T -l "$DEPLOY_USER" -p "$DEPLOY_PORT" -i "$key_directory/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$key_directory/known_hosts" -o ConnectTimeout=15 \

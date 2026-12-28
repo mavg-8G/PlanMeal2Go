@@ -9,9 +9,9 @@ import { deleteMeal, listWeekMeals, saveMeal } from '../src/lib/server/calendar'
 import { acceptInvitation, createHousehold, createInvitation, removeMember } from '../src/lib/server/households';
 
 const suffix = randomUUID();
-const owner = { id: `owner-${suffix}`, name: 'Álex', email: `owner-${suffix}@example.test` };
-const partner = { id: `partner-${suffix}`, name: 'Cris', email: `partner-${suffix}@example.test` };
-const other = { id: `other-${suffix}`, name: 'Sol', email: `other-${suffix}@example.test` };
+const owner = { id: `owner-${suffix}`, name: 'Álex', username: `owner-${suffix}` };
+const partner = { id: `partner-${suffix}`, name: 'Cris', username: `partner-${suffix}` };
+const other = { id: `other-${suffix}`, name: 'Sol', username: `other-${suffix}` };
 const week = calendarWeek('2027-01-05');
 
 describe.skipIf(!process.env.TEST_DB_HOST)('calendario con MariaDB', () => {
@@ -25,11 +25,11 @@ describe.skipIf(!process.env.TEST_DB_HOST)('calendario con MariaDB', () => {
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner, other]) {
-      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.name}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, username, email) VALUES (${person.id}, ${person.name}, ${person.username}, ${person.username + "@example.test"})`.execute(db);
     }
     householdId = await createHousehold(db, owner.id, 'Nuestra casa', 'America/Lima');
     otherHousehold = await createHousehold(db, other.id, 'Otra casa', 'UTC');
-    const invitation = await createInvitation(db, householdId, owner.id, partner.email);
+    const invitation = await createInvitation(db, householdId, owner.id, partner.username);
     expect(await acceptInvitation(db, invitation!, partner)).toBe(householdId);
   });
 
@@ -92,7 +92,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('calendario con MariaDB', () => {
   it('conserva el menú y retira al comensal cuando sale del hogar', async () => {
     const id = await createHousehold(db, owner.id, 'Casa temporal', 'UTC');
     try {
-      const invitation = await createInvitation(db, id, owner.id, partner.email);
+      const invitation = await createInvitation(db, id, owner.id, partner.username);
       await acceptInvitation(db, invitation!, partner);
       const dish: MealInput = { name: 'Tostadas', date: '2027-01-08', slot: 'snack', participants: [partner.id] };
       expect(await saveMeal(db, id, owner.id, dish)).toMatchObject({ code: 'saved' });

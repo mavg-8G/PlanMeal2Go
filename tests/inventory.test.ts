@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allocateStock, nearTarget, parseQuantity, stockByTarget, stockLosses,
+  allocateStock, describeFree, describeQuantity, maxQuantity, nearTarget, parseQuantity, quantityText, stockByTarget, stockLosses,
   type Allocation, type Batch, type Preparation
 } from '../src/lib/inventory';
 
@@ -34,6 +34,22 @@ describe('cantidades y fechas de inventario', () => {
     expect(nearTarget('2027-01-03', '2027-01-04')).toBe(true);
     expect(nearTarget(null, '2027-01-04')).toBe(false);
   });
+
+  it('valida los límites y conserva la precisión de milésimas', () => {
+    expect(parseQuantity('2147483.647')).toBe(maxQuantity);
+    expect(parseQuantity('2147483.648')).toBeNull();
+    expect(parseQuantity(' 0,001 ')).toBe(1);
+    expect(parseQuantity('1e3')).toBeNull();
+    expect(parseQuantity('')).toBeNull();
+    expect(parseQuantity(quantityText(12345))).toBe(12345);
+  });
+
+  it('describe cantidades y disponibilidad en singular y plural', () => {
+    expect(describeQuantity(1000, 'porciones')).toBe('1 porción');
+    expect(describeQuantity(2000, 'piezas')).toBe('2 piezas');
+    expect(describeFree(1000, 'piezas')).toBe('1 pieza libre');
+    expect(describeFree(0, 'kg')).toBe('0 kg libres');
+  });
 });
 
 describe('asignación de porciones', () => {
@@ -64,5 +80,16 @@ describe('asignación de porciones', () => {
     const summary = allocateStock([stock], [], [own, next]);
     expect(stockLosses(summary.reservations, new Map([['pollo', 1000]]), own.mealId)).toEqual([]);
     expect(stockLosses(summary.reservations, new Map([['pollo', 0]]), own.mealId)).toEqual([{ id: next.mealId, name: next.mealName }]);
+  });
+
+  it('desempata reservas por creación e identificador sin modificar la entrada', () => {
+    const later = allocation('b', '2027-01-05', { quantity: 1500 });
+    const first = allocation('a', '2027-01-05', { quantity: 1500 });
+    const input = [later, first];
+    const result = allocateStock([stock], [], input);
+    expect(result.reservations.map(({ id, filled }) => ({ id, filled }))).toEqual([
+      { id: 'a', filled: 1500 }, { id: 'b', filled: 500 }
+    ]);
+    expect(input.map(({ id }) => id)).toEqual(['b', 'a']);
   });
 });

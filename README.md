@@ -12,17 +12,26 @@ En **Compras**, ambos miembros comparten una lista por semana. Añade artículos
 
 Al registrar una compra parcial, la app propone cubrir primero las comidas más próximas. Puedes repartir la cantidad manualmente. **Añadir al inventario** guarda toda la cantidad comprada como una tanda cruda y reserva para cada comida la parte que la cubre. Las compras registradas siguen en el historial cuando editas un pendiente o cancelas una comida.
 
+## Instalar en el móvil
+
+- **iPhone.** Abre PlanMeal2Go en Safari. Pulsa **Compartir → Añadir a pantalla de inicio**, activa **Abrir como app web** si aparece y toca **Añadir**.
+- **Android.** Abre PlanMeal2Go en Chrome. En el menú **⋮**, elige **Instalar aplicación**. En algunas versiones aparece dentro de **Añadir a pantalla de inicio**.
+
+Desde el icono, PlanMeal2Go se abre sin la barra del navegador. La app requiere conexión para consultar y guardar los datos del hogar.
+
 ## Ejecutar en el servidor
 
 1. Copia `.env.example` a `.env`. Define contraseñas distintas para `MARIADB_ROOT_PASSWORD` y `MARIADB_APP_PASSWORD` con mayúsculas, minúsculas, números y símbolos. Define `BETTER_AUTH_SECRET` y `OWNER_SETUP_KEY` con dos valores aleatorios distintos de al menos 32 caracteres. Puedes usar `openssl rand -hex 32` para cada uno de estos dos secretos.
 2. Configura `ORIGIN` con la URL pública exacta, por ejemplo `https://comidas.example.com`, sin barra final. Configura el proxy inverso del servidor para terminar HTTPS y dirigir esa URL a `127.0.0.1:3000` o al puerto que definas en `APP_PORT`. Para probar en el mismo equipo puedes usar `http://localhost:3000`.
 3. Ejecuta `docker compose up -d --build` y comprueba el estado con `docker compose ps -a`. Compose usa la imagen `mariadb:lts-ubi`. El servicio `db-init` crea la base `planmeal`, aplica migraciones y configura el acceso del usuario `planmeal_app`. Debe terminar con código 0 antes de que arranque `app`. El puerto de MariaDB queda en la red interna. `/health` comprueba que la base migrada responde.
-4. Abre la aplicación y crea la primera cuenta con la clave de alta. Crea un hogar e invita a tu pareja usando el correo con el que accederá. Copia y comparte el enlace generado. Es de un solo uso, dura siete días y puede revocarse.
+4. Abre la aplicación y crea la primera cuenta con un nombre de usuario, una contraseña y la clave de alta. Crea un hogar e invita a tu pareja usando el nombre de usuario con el que accederá. Si va a crear una cuenta, acuerden ese nombre antes de generar el enlace. Copia y comparte el enlace generado. Es de un solo uso, dura siete días y puede revocarse.
 5. Borra el valor de `OWNER_SETUP_KEY` de `.env` y aplica el cambio con `docker compose up -d app`. El alta mediante invitación sigue habilitada.
 
-Cada miembro puede consultar su hogar. El propietario puede generar o revocar enlaces y quitar miembros. Una persona con cuenta puede pertenecer a varios hogares. El enlace se comparte manualmente y exige que la cuenta tenga el correo al que fue dirigido.
+Cada miembro puede consultar su hogar. El propietario puede generar o revocar enlaces y quitar miembros. Una persona con cuenta puede pertenecer a varios hogares. El enlace se comparte manualmente y exige que la cuenta tenga el nombre de usuario al que fue dirigido.
 
 Para actualizar la aplicación, conserva .env y una copia de la base. Ejecuta `docker compose pull db` para obtener la versión publicada bajo el tag y `docker compose up -d --build` para aplicar el cambio. MariaDB guarda sus datos en el volumen `mariadb_data`.
+
+Al actualizar una instalación que usaba correo para entrar, la migración conserva las contraseñas y los hogares. Asigna como nombre de usuario la parte anterior a `@` en minúsculas cuando es válida, única y no empieza por `cuenta-`. En los demás casos asigna `cuenta-` seguido de un número. Cada persona con una sesión abierta puede ver su usuario en **Mis hogares**. El administrador también puede consultar ``SELECT username FROM `user` WHERE email = 'correo-anterior';`` en MariaDB. El acceso pasa a ser únicamente por nombre de usuario. Las invitaciones al correo de una cuenta existente pasan a su nombre de usuario. Genera un enlace nuevo para quien aún no tenía cuenta.
 
 Al pasar desde SQL Server, actualiza `.env` con las variables de `.env.example` y conserva el volumen `sql_data` y su copia de seguridad. Las migraciones en `migrations-mariadb/` inicializan el esquema en el volumen nuevo. Los datos de SQL Server requieren una transferencia por separado antes de cambiar un despliegue con datos.
 

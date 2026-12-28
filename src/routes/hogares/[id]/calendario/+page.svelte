@@ -4,6 +4,7 @@
 
   let { data, form }: PageProps = $props();
   const dayFormat = new Intl.DateTimeFormat('es', { weekday: 'long', timeZone: 'UTC' });
+  const dayShortFormat = new Intl.DateTimeFormat('es', { weekday: 'short', timeZone: 'UTC' });
   const rangeFormat = new Intl.DateTimeFormat('es', {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
   });
@@ -46,6 +47,7 @@
       return {
         date,
         weekday: dayFormat.format(day),
+        short: dayShortFormat.format(day).replace('.', ''),
         number: day.getUTCDate(),
         slots: mealSlots.map((slot) => ({ ...slot, meals: meals.get(`${date}/${slot.value}`) ?? [] }))
       };
@@ -55,17 +57,13 @@
 
 <svelte:head><title>Calendario · {data.household.name} · PlanMeal2Go</title></svelte:head>
 
-<div class="calendar-header">
+<div class="section-hero">
   <div>
-    <a href={`/hogares/${data.household.id}`}>← {data.household.name}</a>
+    <a class="trail" href={`/hogares/${data.household.id}`}>← {data.household.name}</a>
     <h1 class="title">Calendario semanal</h1>
-    <p class="week-label">{weekLabel} <span>· {data.household.timezone}</span></p>
+    <p class="intro">{weekLabel} <span>· {data.household.timezone}</span></p>
   </div>
-  <div class="form-actions">
-    <a class="button secondary" href={`/hogares/${data.household.id}/compras?semana=${data.week.start}`}>Compras</a>
-    <a class="button secondary" href={inventoryPath}>Inventario</a>
-    <a class="button" href={`${base}?${query(data.week.start, data.view, { nueva: '1' })}#comida`}>Nueva comida</a>
-  </div>
+  <a class="button accent" href={`${base}?${query(data.week.start, data.view, { nueva: '1' })}#comida`}><span aria-hidden="true">＋</span> Nueva comida</a>
 </div>
 
 {#if data.expiring.length}
@@ -82,9 +80,9 @@
     <a href={`${base}?${query(data.week.start, 'mi-semana')}`} aria-current={data.view === 'mi-semana' ? 'page' : undefined}>Mi semana</a>
   </nav>
   <nav class="week-navigation" aria-label="Navegación semanal">
-    {#if data.week.previous}<a href={`${base}?${query(data.week.previous)}`}>← Semana anterior</a>{/if}
+    {#if data.week.previous}<a aria-label="Semana anterior" href={`${base}?${query(data.week.previous)}`}><span aria-hidden="true">←</span><span class="week-direction">Anterior</span></a>{/if}
     <a href={`${base}?${query(calendarWeek(data.today).start)}`}>Esta semana</a>
-    {#if data.week.next}<a href={`${base}?${query(data.week.next)}`}>Semana siguiente →</a>{/if}
+    {#if data.week.next}<a aria-label="Semana siguiente" href={`${base}?${query(data.week.next)}`}><span class="week-direction">Siguiente</span><span aria-hidden="true">→</span></a>{/if}
   </nav>
 </div>
 
@@ -128,9 +126,17 @@
   {/key}
 {/if}
 
+<nav class="day-jump" aria-label="Días de la semana">
+  {#each days as day (day.date)}
+    <a href={`#dia-${day.date}`} aria-label={`${day.weekday} ${day.number}`} aria-current={day.date === data.today ? 'date' : undefined}>
+      <span>{day.short}</span><strong>{day.number}</strong>
+    </a>
+  {/each}
+</nav>
+
 <div class="week-grid">
   {#each days as day (day.date)}
-    <section class={['day', { 'current-day': day.date === data.today }]} aria-label={day.weekday}>
+    <section id={`dia-${day.date}`} class={['day', { 'current-day': day.date === data.today }]} aria-label={day.weekday}>
       <h2><time datetime={day.date} aria-current={day.date === data.today ? 'date' : undefined}>{day.weekday} <strong>{day.number}</strong></time></h2>
       {#each day.slots as slot (slot.value)}
         <section class="meal-slot" aria-label={`${slot.label} del ${day.weekday}`}>
@@ -165,51 +171,70 @@
 </div>
 
 <style>
-  .calendar-header, .calendar-controls, .week-navigation, .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .75rem 1rem;
-  }
-  .calendar-header, .calendar-controls { justify-content: space-between; }
-  .calendar-header { margin-bottom: 1.65rem; }
-  .week-label { margin: 0; color: var(--muted); line-height: 1.5; }
-  .week-label span { white-space: nowrap; }
-  .calendar-controls { margin-bottom: 1.1rem; }
-  .switch { display: flex; padding: .2rem; background: #e7e9dd; border-radius: .65rem; }
-  .switch a { padding: .55rem .85rem; border-radius: .5rem; text-decoration: none; font-weight: 650; }
-  .switch a[aria-current="page"] { background: var(--green); color: white; }
-  .week-navigation a { padding-block: .4rem; font-size: .9rem; }
-  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .55rem; }
-  .day { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: #fffef9; }
-  .day h2 { margin: 0; padding: .7rem; border-bottom: 1px solid var(--line); font-size: .9rem; text-transform: capitalize; }
-  .day time { display: flex; align-items: baseline; justify-content: space-between; gap: .3rem; }
-  .day h2 strong { font-family: Georgia, serif; font-size: 1.45rem; line-height: 1; }
-  .current-day h2 { background: #e7eee0; border-radius: .75rem .75rem 0 0; color: #233d2c; }
-  .meal-slot { padding: .45rem .6rem .65rem; border-bottom: 1px solid var(--line); min-height: 4.25rem; }
+  .calendar-controls, .week-navigation, .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+  .calendar-controls { justify-content: space-between; margin-bottom: 1.1rem; }
+  .switch, .week-navigation { display: flex; align-items: center; padding: .23rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
+  .switch a, .week-navigation a { padding: .5rem .72rem; min-height: 2.5rem; border-radius: .63rem; display: inline-flex; gap: .42rem; align-items: center; justify-content: center; text-decoration: none; font-weight: 700; font-size: .88rem; transition: background-color .18s, color .18s; }
+  .switch a[aria-current="page"] { background: var(--hero); color: #fff; }
+  .week-navigation a:hover, .switch a:not([aria-current]):hover { background: var(--moss); }
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .7rem; }
+  .day { min-width: 0; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow); }
+  .day:target, .current-day { border-color: #ba8c70; }
+  .day h2 { margin: 0; padding: .75rem; background: var(--moss); border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0; font-size: .92rem; text-transform: capitalize; }
+  .day time { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .4rem; }
+  .day h2 strong { font-family: var(--display); font-size: 1.75rem; font-weight: 500; line-height: 1; }
+  .current-day h2 { background: var(--peach); }
+  .day:target h2 { background: var(--hero); color: #fff; }
+  .meal-slot { padding: .4rem .55rem .65rem; border-bottom: 1px solid var(--line); min-height: 4.65rem; }
   .meal-slot:last-child { border-bottom: 0; }
-  .slot-header { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
-  .slot-header h3 { margin: 0; font-size: .8rem; }
-  .add-meal { display: grid; place-items: center; width: 1.65rem; min-height: 1.65rem; text-decoration: none; border-radius: .35rem; font-size: 1.15rem; }
-  .add-meal:hover { background: #e7eee0; }
+  .slot-header { display: flex; align-items: center; justify-content: space-between; gap: .2rem; }
+  .slot-header h3 { margin: 0; font-size: .76rem; letter-spacing: -.025em; }
+  .add-meal { display: grid; flex-shrink: 0; place-items: center; width: 2rem; min-height: 2rem; color: var(--deep); background: var(--moss); text-decoration: none; border-radius: .58rem; font-size: 1.2rem; font-weight: 650; transition: background-color .18s, transform .2s; }
+  .add-meal:hover { background: var(--apricot); transform: scale(1.07); }
+  .add-meal:active { transform: scale(.95); }
   .empty-slot { color: var(--muted); }
-  .meals { display: grid; gap: .4rem; list-style: none; margin: .25rem 0 0; padding: 0; }
-  .meals li { display: grid; gap: .25rem; background: #eef0e5; border-radius: .4rem; padding: .4rem; overflow-wrap: anywhere; }
-  .meals a { font-size: .87rem; font-weight: 650; }
+  .meals { display: grid; gap: .4rem; list-style: none; margin: .4rem 0 0; padding: 0; }
+  .meals li { display: grid; gap: .24rem; background: var(--moss); border-radius: .55rem; border-inline-start: 2px solid #718f7e; padding: .46rem; overflow-wrap: anywhere; }
+  .meals a { font-size: .86rem; font-weight: 700; }
   .meals small { font-size: .75rem; }
-  .calendar-form { max-width: 36rem; margin-bottom: 1.3rem; }
-  .date-notice { display: flex; flex-wrap: wrap; gap: .45rem .8rem; margin-bottom: 1.1rem; padding: .8rem 1rem; border-radius: .55rem; background: #f7ecd5; overflow-wrap: anywhere; }
-  .meals .meal-details { font-size: .73rem; font-weight: 500; }
-  .meals .meal-warning { color: #773a18; }
+  .meals .meal-details { font-size: .75rem; font-weight: 500; }
+  .meals .meal-warning { color: var(--warning); }
+  .calendar-form { max-width: 43rem; margin-bottom: 1.3rem; }
+  .date-notice { display: flex; flex-wrap: wrap; gap: .45rem .8rem; margin-bottom: 1.1rem; padding: .8rem 1rem; border: 1px solid #ebcdb3; border-radius: .8rem; background: var(--peach); overflow-wrap: anywhere; }
   .date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-  select { width: 100%; padding: .65rem .75rem; border: 1px solid #aeb6a7; border-radius: .45rem; color: var(--ink); background: white; font: inherit; }
-  .diners { display: flex; flex-wrap: wrap; gap: .4rem .8rem; min-width: 0; margin: 0; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .55rem; }
-  .diners label { display: inline-flex; align-items: center; min-height: 2rem; }
-  .diners input { width: auto; accent-color: var(--green); }
-  .diners legend { padding-inline: .25rem; font-weight: 650; }
+  .diners { display: flex; flex-wrap: wrap; gap: .4rem .8rem; min-width: 0; margin: 0; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: .7rem; }
+  .diners label { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; }
+  .diners input { width: 1.1rem; height: 1.1rem; }
+  .diners legend { padding-inline: .25rem; font-weight: 700; }
   .remove-meal { margin-top: .9rem; }
+  .day-jump { display: none; }
 
-  @media (max-width: 64rem) { .week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 38rem) { .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 28rem) { .week-grid, .date-fields { grid-template-columns: minmax(0, 1fr); } }
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 43.001rem) {
+      .day { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+    }
+  }
+  @media (max-width: 75rem) { .week-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 57rem) { .week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 43rem) {
+    .calendar-controls { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: .45rem; }
+    .switch, .week-navigation { justify-content: center; gap: .12rem; }
+    .switch a, .week-navigation a { min-height: 2.75rem; padding-inline: .43rem; font-size: .79rem; white-space: nowrap; }
+    .week-navigation a[aria-label] { min-width: 2.75rem; }
+    .week-direction { display: none; }
+    .day-jump { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-bottom: .85rem; }
+    .day-jump a { display: grid; place-items: center; gap: .22rem; padding: .45rem 0; min-height: 3.2rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); text-transform: capitalize; font-size: .69rem; text-decoration: none; }
+    .day-jump strong { font-size: .98rem; }
+    .day-jump a[aria-current], .day-jump a:hover { background: var(--hero); border-color: var(--hero); color: #fff; }
+    .week-grid { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
+    .day h2 { padding: .8rem 1rem; }
+    .meal-slot { min-height: 0; padding: .4rem .75rem .5rem; }
+    .slot-header h3 { font-size: .91rem; }
+    .add-meal { width: 2.75rem; min-height: 2.75rem; }
+    .empty-slot { display: none; }
+  }
+  @media (max-width: 22.5rem) { .calendar-controls { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 26rem) {
+    .date-fields { grid-template-columns: minmax(0, 1fr); }
+  }
 </style>

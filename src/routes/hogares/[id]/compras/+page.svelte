@@ -26,14 +26,12 @@
 
 <svelte:head><title>Compras · {data.household.name} · PlanMeal2Go</title></svelte:head>
 
-<div class="bar">
-  <a href={`/hogares/${data.household.id}/calendario?semana=${data.week.start}`}>← Calendario</a>
-  <a href={`/hogares/${data.household.id}/inventario`}>Inventario</a>
-</div>
-<h1 class="title">Compras de la semana</h1>
-<div class="bar">
-  <p class="intro">{label} · {data.household.name}</p>
-  <a class="button" href={`${base}?${query()}#pendiente`}>Añadir pendiente</a>
+<div class="section-hero">
+  <div>
+    <h1 class="title">Compras de la semana</h1>
+    <p class="intro">{label} · {data.household.name}</p>
+  </div>
+  <a class="button accent" href={`${base}?${query()}#pendiente`}><span aria-hidden="true">＋</span> Añadir pendiente</a>
 </div>
 <nav class="week-nav" aria-label="Navegación semanal">
   {#if data.week.previous}<a href={`${base}?semana=${data.week.previous}`}>← Semana anterior</a>{/if}

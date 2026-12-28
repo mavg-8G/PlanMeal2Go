@@ -1,7 +1,8 @@
 import * as env from '$app/env/private';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { database } from '#lib/server/db';
-import { emailAddress, field, requireUser } from '#lib/server/forms';
+import { field, requireUser } from '#lib/server/forms';
+import { normalizeUsername, usernameHelp } from '#lib/username';
 import { createInvitation, readHousehold, removeMember, revokeInvitation } from '#lib/server/households';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,9 +16,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 export const actions = {
   invite: async ({ request, locals, params }) => {
     const user = requireUser(locals);
-    const email = emailAddress(field(await request.formData(), 'email'));
-    if (!email) return fail(400, { message: 'Ingresa un correo válido.' });
-    const token = await createInvitation(database(), params.id, user.id, email);
+    const username = normalizeUsername(field(await request.formData(), 'username'));
+    if (!username) return fail(400, { message: `Ingresa un nombre de usuario válido. ${usernameHelp}` });
+    const token = await createInvitation(database(), params.id, user.id, username);
     if (!token) error(404, 'Hogar no encontrado o permiso insuficiente');
     return { invitationUrl: new URL(`/invitaciones/${token}`, env.ORIGIN).href };
   },

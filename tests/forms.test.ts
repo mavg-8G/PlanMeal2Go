@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { emailAddress, setupKeyMatches, timezoneValid } from '../src/lib/server/forms';
+import { setupKeyMatches, timezoneValid } from '../src/lib/server/forms';
+import { normalizeUsername } from '../src/lib/username';
 
 describe('validación de formularios', () => {
-  it('normaliza correos y rechaza direcciones incompletas', () => {
-    expect(emailAddress('  Persona@Example.COM ')).toBe('persona@example.com');
-    expect(emailAddress('persona@example')).toBeNull();
-    expect(emailAddress('a b@example.com')).toBeNull();
+  it('normaliza nombres de usuario y rechaza correos, espacios y longitudes inválidas', () => {
+    expect(normalizeUsername('  Persona-123.A_B ')).toBe('persona-123.a_b');
+    expect(normalizeUsername('persona@example.com')).toBeNull();
+    expect(normalizeUsername('nombre usuario')).toBeNull();
+    expect(normalizeUsername('ñandú')).toBeNull();
+    expect(normalizeUsername('ab')).toBeNull();
+    expect(normalizeUsername('a'.repeat(64))).toBe('a'.repeat(64));
+    expect(normalizeUsername('a'.repeat(65))).toBeNull();
   });
 
   it('acepta zonas horarias válidas', () => {

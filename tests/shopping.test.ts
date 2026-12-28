@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocatePurchase, groupShoppingNeeds, shoppingKey, type ShoppingNeed } from '../src/lib/shopping';
+import { allocatePurchase, cleanShoppingLabel, groupShoppingNeeds, remainingNeed, shoppingKey, shoppingOrigin, type ShoppingNeed } from '../src/lib/shopping';
 
 function need(id: string, extra: Partial<ShoppingNeed> = {}): ShoppingNeed {
   return {
@@ -23,6 +23,15 @@ describe('agrupación de la compra', () => {
     });
     expect(groups.find(({ unit }) => unit === 'kg')?.pending).toBe(1000);
   });
+
+  it('normaliza Unicode y espacios al agrupar sin confundir unidades', () => {
+    expect(cleanShoppingLabel('  Cafe\u0301   molido ')).toBe('Café molido');
+    expect(shoppingKey('Cafe\u0301  MOLIDO', ' KG ')).toBe(shoppingKey('café molido', 'kg'));
+    expect(shoppingKey('café', 'kg')).not.toBe(shoppingKey('café', 'g'));
+    expect(remainingNeed({ quantity: 1000, covered: 1500 })).toBe(0);
+    expect(shoppingOrigin({ mealName: 'Almuerzo', preparationName: 'Salsa' })).toBe('Almuerzo · Salsa');
+    expect(shoppingOrigin({ mealName: null, preparationName: null })).toBeNull();
+  });
 });
 
 describe('reparto de una compra', () => {
@@ -45,5 +54,14 @@ describe('reparto de una compra', () => {
       { needId: 'later', quantity: 2000 }, { needId: 'removed', quantity: 500 }
     ])).toEqual([{ needId: 'later', quantity: 1000 }]);
     expect(allocatePurchase(needs, 2000, [])).toEqual([]);
+  });
+
+  it('no supera la cantidad disponible y deja intacta la lista original', () => {
+    const input = [...needs];
+    const coverage = allocatePurchase(input, 750);
+    expect(coverage).toEqual([{ needId: 'first-breakfast', quantity: 500 }, { needId: 'first-lunch', quantity: 250 }]);
+    expect(coverage.reduce((sum, item) => sum + item.quantity, 0)).toBe(750);
+    expect(input.map(({ id }) => id)).toEqual(needs.map(({ id }) => id));
+    expect(allocatePurchase(input, 0)).toEqual([]);
   });
 });
