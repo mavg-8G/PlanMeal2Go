@@ -5,3 +5,5 @@ build
 .env*
 playwright-report
 test-results
+incoming/
+planmeal-release-*.tar

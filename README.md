@@ -28,23 +28,22 @@ Al pasar desde SQL Server, actualiza `.env` con las variables de `.env.example` 
 
 ### Despliegue automático con GitHub Actions
 
-El workflow **Pruebas y despliegue** ejecuta las pruebas con MariaDB y Chromium. Un envío a `main` inicia el despliegue por SSH cuando esas pruebas pasan. También puedes lanzarlo manualmente desde `main` en la pestaña **Actions**. El checkout del runner y del servidor conservan SHA‑256.
+El workflow **Pruebas y despliegue** ejecuta las pruebas con MariaDB y Chromium. Un envío a `main` empaqueta el commit probado y lo envía por SSH para su activación. No usa Git en el servidor. La instalación privilegiada y sus límites se describen en `scripts/DEPLOYMENT.md`.
 
 Antes del primer envío con el workflow:
 
-1. Prepara en el servidor una copia clonada del repositorio en `main`, con Docker Compose, el archivo `.env` descrito arriba y un usuario con permisos para Docker. Mantén la copia de despliegue limpia. Si el repositorio es privado, configura acceso de lectura para que ese usuario pueda ejecutar `git fetch` sin interacción. Usa Git 2.41 o posterior.
+1. Prepara el servidor siguiendo `scripts/DEPLOYMENT.md`. El usuario SSH no necesita pertenecer al grupo Docker.
 2. En **Settings → Environments → production** del repositorio, crea estas variables y secretos.
 
 | Tipo | Nombre | Valor |
 |---|---|---|
 | Variable | `DEPLOY_HOST` | Host accesible por SSH desde el runner. |
 | Variable | `DEPLOY_USER` | Usuario SSH del servidor. |
-| Variable | `DEPLOY_PATH` | Ruta absoluta de la copia clonada, con `.env` en esa misma carpeta. |
 | Variable opcional | `DEPLOY_PORT` | Puerto SSH. El valor predeterminado es `22`. |
 | Secreto | `DEPLOY_SSH_KEY` | Clave privada de automatización autorizada para ese usuario SSH, sin frase de paso. |
 | Secreto | `DEPLOY_KNOWN_HOSTS` | Entrada de `known_hosts` con la clave de host verificada del servidor. Para un puerto distinto de 22, usa el formato `[host]:puerto`. |
 
-El servidor verifica el commit de `main`, actualiza la copia mediante avance rápido, construye la imagen y aplica las migraciones antes de recrear la aplicación. El workflow espera a que el servicio responda en `/health`. Usa la misma ruta de Compose para conservar el volumen `mariadb_data`. Si una variable o secreto falta, la etapa de despliegue indica cuál debe configurarse.
+El servidor construye la imagen recibida, aplica las migraciones y espera a que la aplicación responda. La configuración fija conserva el volumen `mariadb_data`. El acceso a la clave de despliegue permite publicar código con acceso a los datos y secretos de la aplicación.
 
 ### Copia y restauración
 

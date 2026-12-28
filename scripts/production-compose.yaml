@@ -1,0 +1,58 @@
+services:
+  app:
+    image: planmeal2go:local
+    build:
+      context: ${PLANMEAL_RELEASE:?Missing release}
+    init: true
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: planmeal
+      DB_USER: planmeal_app
+      DB_PASSWORD: ${MARIADB_APP_PASSWORD:?Missing application password}
+      ORIGIN: ${ORIGIN:?Missing origin}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Missing auth secret}
+      OWNER_SETUP_KEY: ${OWNER_SETUP_KEY:-}
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    networks:
+      default:
+      proxy:
+        aliases:
+          - planmeal2go-web
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  db-init:
+    image: planmeal2go:local
+    command: ["node", "scripts/migrate.mjs", "--bootstrap"]
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: planmeal
+      DB_USER: planmeal_app
+      DB_PASSWORD: ${MARIADB_APP_PASSWORD:?Missing application password}
+      DB_BOOTSTRAP_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Missing root password}
+  db:
+    image: mariadb:lts-ubi
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Missing root password}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 30s
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  mariadb_data:

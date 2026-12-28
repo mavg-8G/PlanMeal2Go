@@ -39,6 +39,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - run: python3 scripts/test-deploy-unpack.py
       - name: Iniciar MariaDB de pruebas
         id: mariadb
         run: |
@@ -66,12 +67,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Desplegar el commit validado por SSH
+      - name: Transferir y activar el commit validado
         shell: bash
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_USER: ${{ vars.DEPLOY_USER }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
           DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -79,7 +79,6 @@ jobs:
           set -euo pipefail
           : "${DEPLOY_HOST:?Configura DEPLOY_HOST en production}"
           : "${DEPLOY_USER:?Configura DEPLOY_USER en production}"
-          : "${DEPLOY_PATH:?Configura DEPLOY_PATH en production}"
           : "${DEPLOY_SSH_KEY:?Configura DEPLOY_SSH_KEY en production}"
           : "${DEPLOY_KNOWN_HOSTS:?Configura DEPLOY_KNOWN_HOSTS en production}"
           test "$(git rev-parse --show-object-format)" = sha256
@@ -89,8 +88,8 @@ jobs:
           trap 'rm -f -- "$key_directory/key" "$key_directory/known_hosts"; rmdir -- "$key_directory"' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$key_directory/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$key_directory/known_hosts"
-          printf -v remote_command 'bash -s -- %q %q %q' "$DEPLOY_PATH" "$GITHUB_SHA" "$GITHUB_REPOSITORY"
+          git archive --format=tar "$GITHUB_SHA" -- Dockerfile .dockerignore package.json package-lock.json svelte.config.js tsconfig.json vite.config.ts src migrations-mariadb scripts | \
           ssh -T -l "$DEPLOY_USER" -p "$DEPLOY_PORT" -i "$key_directory/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$key_directory/known_hosts" -o ConnectTimeout=15 \
-            -- "$DEPLOY_HOST" "$remote_command" < scripts/deploy.sh
+            -- "$DEPLOY_HOST" 'sudo -n /usr/local/sbin/planmeal2go-deploy'
