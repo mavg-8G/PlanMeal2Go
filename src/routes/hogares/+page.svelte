@@ -12,7 +12,7 @@
   <div>
     <span class="eyebrow">TU ESPACIO PARA COMER MEJOR</span>
     <h1 class="title">Mis hogares</h1>
-    <p class="intro">Hola, {data.user.name}. Todo lo que necesitas para organizar tu mesa, en un solo lugar.</p>
+    <p class="intro">Sesión de {data.user.name}{data.user.name === data.user.username ? '' : ` (${data.user.username})`}</p>
   </div>
   <form method="POST" action="/salir"><button class="secondary">Cerrar sesión</button></form>
 </div>
@@ -51,9 +51,6 @@
 </div>
 
 <style>
-  .eyebrow, .section-kicker { display: block; margin-bottom: .65rem; font-size: .7rem; font-weight: 800; letter-spacing: .14em; }
-  .eyebrow { color: #b7dfc4; }
-  .section-kicker { color: var(--muted); }
   .home-item { padding: .5rem 0; }
   .home-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .4rem; border-radius: .7rem; text-decoration: none; transition: background-color .18s; }
   .home-link:hover { background: var(--moss); }
