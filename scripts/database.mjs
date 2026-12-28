@@ -25,7 +25,7 @@ export function connectDatabase(options) {
   return new Kysely({
     dialect: new MysqlDialect({
       pool: createPool({ ...options, timezone: 'Z', connectionLimit: 10, connectTimeout: 5000,
-        flags: 'FOUND_ROWS', charset: 'utf8mb4' }),
+        flags: ['FOUND_ROWS'], charset: 'utf8mb4' }),
       onCreateConnection: async (connection) => {
         await connection.executeQuery(CompiledQuery.raw("SET SESSION time_zone = '+00:00'"));
         // Household writes already lock the household row. Avoid locking gaps between unrelated households.

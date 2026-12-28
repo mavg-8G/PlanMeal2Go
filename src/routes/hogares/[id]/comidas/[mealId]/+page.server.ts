@@ -1,13 +1,13 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { calendarWeek, isCalendarDate } from '$lib/calendar';
-import { nearTarget, parseQuantity, quantityText, stockLocation, type RecordDraft } from '$lib/inventory';
-import { database } from '$lib/server/db';
-import { field, isUuid, requireUser } from '$lib/server/forms';
-import { listHouseholdMembers } from '$lib/server/households';
+import { calendarWeek, isCalendarDate } from '#lib/calendar';
+import { nearTarget, parseQuantity, quantityText, stockLocation, type RecordDraft } from '#lib/inventory';
+import { database } from '#lib/server/db';
+import { field, isUuid, requireUser } from '#lib/server/forms';
+import { listHouseholdMembers } from '#lib/server/households';
 import {
   inventoryMeal, inventorySnapshot, lockedInventory, planPreparation, releaseStock, removePreparation, reserveStock, supplyOptions
-} from '$lib/server/inventory';
-import { mealRecord, registerMeal, type RecordInput } from '$lib/server/meal-record';
+} from '#lib/server/inventory';
+import { mealRecord, registerMeal, type RecordInput } from '#lib/server/meal-record';
 import type { Actions, PageServerLoad } from './$types';
 
 const mealPath = (household: string, meal: string) => `/hogares/${household}/comidas/${meal}`;

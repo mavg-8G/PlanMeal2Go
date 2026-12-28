@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { calendarWeek, mealSlots, type CalendarView } from '$lib/calendar';
+  import { calendarWeek, mealSlots, type CalendarView } from '#lib/calendar';
   import type { PageProps } from './$types';
 
   let { data, form }: PageProps = $props();

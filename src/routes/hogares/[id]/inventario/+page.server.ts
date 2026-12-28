@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { dateInTimezone, isCalendarDate } from '$lib/calendar';
-import { nearTarget, parseQuantity, portions, stockByTarget, stockLocation } from '$lib/inventory';
-import { database } from '$lib/server/db';
-import { field, isUuid, requireUser } from '$lib/server/forms';
-import { addStock, discardStock, inventorySnapshot, lockedInventory, updateStock } from '$lib/server/inventory';
+import { dateInTimezone, isCalendarDate } from '#lib/calendar';
+import { nearTarget, parseQuantity, portions, stockByTarget, stockLocation } from '#lib/inventory';
+import { database } from '#lib/server/db';
+import { field, isUuid, requireUser } from '#lib/server/forms';
+import { addStock, discardStock, inventorySnapshot, lockedInventory, updateStock } from '#lib/server/inventory';
 import type { Actions, PageServerLoad } from './$types';
 
 const inventoryPath = (id: string) => `/hogares/${id}/inventario`;

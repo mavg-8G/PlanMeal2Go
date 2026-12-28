@@ -1,8 +1,8 @@
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { database } from '$lib/server/db';
-import { emailAddress, field, requireUser } from '$lib/server/forms';
-import { createInvitation, readHousehold, removeMember, revokeInvitation } from '$lib/server/households';
+import { database } from '#lib/server/db';
+import { emailAddress, field, requireUser } from '#lib/server/forms';
+import { createInvitation, readHousehold, removeMember, revokeInvitation } from '#lib/server/households';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { calendarWeek } from '$lib/calendar';
-  import { describeQuantity, quantityText } from '$lib/inventory';
-  import { remainingNeed, shoppingOrigin } from '$lib/shopping';
+  import { calendarWeek } from '#lib/calendar';
+  import { describeQuantity, quantityText } from '#lib/inventory';
+  import { remainingNeed, shoppingOrigin } from '#lib/shopping';
   import PurchaseForm from './PurchaseForm.svelte';
   import type { PageProps } from './$types';
 

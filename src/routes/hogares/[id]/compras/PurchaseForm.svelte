@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { describeQuantity, parseQuantity, quantityText, stockLocations } from '$lib/inventory';
-  import { allocatePurchase, remainingNeed, shoppingOrigin, type ShoppingGroup } from '$lib/shopping';
+  import { describeQuantity, parseQuantity, quantityText, stockLocations } from '#lib/inventory';
+  import { allocatePurchase, remainingNeed, shoppingOrigin, type ShoppingGroup } from '#lib/shopping';
 
   let { group, action, week, today, receipt, draft, message, back }: {
     group: ShoppingGroup;

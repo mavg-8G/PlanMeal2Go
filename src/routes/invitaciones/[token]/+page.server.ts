@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { database } from '$lib/server/db';
-import { acceptInvitation, readInvitation } from '$lib/server/households';
+import { database } from '#lib/server/db';
+import { acceptInvitation, readInvitation } from '#lib/server/households';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
