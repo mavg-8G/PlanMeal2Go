@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS memberships (
   user_id varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL REFERENCES `user`(id) ON DELETE CASCADE,
   role varchar(6) NOT NULL CHECK (role IN ('owner', 'member')),
   joined_at datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-  owner_household_id char(36) GENERATED ALWAYS AS (CASE WHEN role = 'owner' THEN household_id ELSE NULL END) STORED,
+  owner_household_id varchar(36) GENERATED ALWAYS AS (CASE WHEN role = 'owner' THEN RTRIM(household_id) ELSE NULL END) STORED,
   UNIQUE KEY household_owner_idx (owner_household_id),
   PRIMARY KEY (household_id, user_id)
 ) ENGINE=InnoDB;
