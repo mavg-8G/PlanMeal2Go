@@ -1,4 +1,4 @@
-import type { Handle } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import { authentication } from '$lib/server/auth';
 import { closeDatabase } from '$lib/server/db';
 
