@@ -11,7 +11,7 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /app/package.json /app/package-lock.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/build ./build
-COPY --from=build --chown=node:node /app/migrations ./migrations
+COPY --from=build --chown=node:node /app/migrations-mariadb ./migrations-mariadb
 COPY --from=build --chown=node:node /app/scripts ./scripts
 USER node
 EXPOSE 3000

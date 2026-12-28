@@ -38,19 +38,19 @@ export async function listShoppingNeeds(db: Database, householdId: string, week:
   const { rows } = await sql<ShoppingNeed>`
     SELECT n.id, n.product, n.unit, n.quantity_milli AS quantity, n.created_at AS created,
       n.meal_id AS mealId, m.name AS mealName, n.preparation_id AS preparationId, p.name AS preparationName,
-      CONVERT(char(10), m.meal_date, 23) AS [date], m.slot,
-      CONVERT(int, COALESCE(c.covered, 0)) AS covered
-    FROM dbo.shopping_needs AS n
-    LEFT JOIN dbo.meals AS m ON m.household_id = n.household_id AND m.id = n.meal_id
-    LEFT JOIN dbo.meal_preparations AS p ON p.household_id = n.household_id AND p.id = n.preparation_id
-    OUTER APPLY (
-      SELECT SUM(CONVERT(bigint, quantity_milli)) AS covered
-      FROM dbo.shopping_coverage WHERE household_id = n.household_id AND need_id = n.id
-    ) AS c
+      CAST(m.meal_date AS CHAR) AS date, m.slot,
+      CAST(COALESCE(c.covered, 0) AS SIGNED) AS covered
+    FROM shopping_needs AS n
+    LEFT JOIN meals AS m ON m.household_id = n.household_id AND m.id = n.meal_id
+    LEFT JOIN meal_preparations AS p ON p.household_id = n.household_id AND p.id = n.preparation_id
+    LEFT JOIN (
+      SELECT household_id, need_id, SUM(quantity_milli) AS covered
+      FROM shopping_coverage GROUP BY household_id, need_id
+    ) AS c ON c.household_id = n.household_id AND c.need_id = n.id
     WHERE n.household_id = ${householdId} AND n.archived_at IS NULL
-      AND ((n.meal_id IS NULL AND n.week_start = CONVERT(date, ${week.start}, 23))
-        OR (m.status = N'planned' AND p.archived_at IS NULL
-          AND m.meal_date BETWEEN CONVERT(date, ${week.start}, 23) AND CONVERT(date, ${week.end}, 23)))
+      AND ((n.meal_id IS NULL AND n.week_start = CAST(${week.start} AS DATE))
+        OR (m.status = 'planned' AND p.archived_at IS NULL
+          AND m.meal_date BETWEEN CAST(${week.start} AS DATE) AND CAST(${week.end} AS DATE)))
     ORDER BY n.created_at, n.id
   `.execute(db);
   return rows;
@@ -59,11 +59,11 @@ export async function listShoppingNeeds(db: Database, householdId: string, week:
 export async function listShoppingPurchases(db: Database, householdId: string, weekStart: string) {
   type Row = Purchase & { covered: number | null; source: string | null };
   const { rows } = await sql<Row>`
-    SELECT p.id, p.product, p.unit, p.quantity_milli AS quantity, CONVERT(char(10), p.purchased_on, 23) AS [date],
+    SELECT p.id, p.product, p.unit, p.quantity_milli AS quantity, CAST(p.purchased_on AS CHAR) AS date,
       p.batch_id AS batchId, c.quantity_milli AS covered, c.source_name AS source
-    FROM dbo.shopping_purchases AS p
-    LEFT JOIN dbo.shopping_coverage AS c ON c.household_id = p.household_id AND c.purchase_id = p.id
-    WHERE p.household_id = ${householdId} AND p.week_start = CONVERT(date, ${weekStart}, 23)
+    FROM shopping_purchases AS p
+    LEFT JOIN shopping_coverage AS c ON c.household_id = p.household_id AND c.purchase_id = p.id
+    WHERE p.household_id = ${householdId} AND p.week_start = CAST(${weekStart} AS DATE)
     ORDER BY p.purchased_on DESC, p.created_at DESC, p.id, c.need_id
   `.execute(db);
   const purchases = new Map<string, Purchase & { coverage: { quantity: number; source: string | null }[] }>();
@@ -88,7 +88,7 @@ export function addShoppingNeed(db: Database, householdId: string, userId: strin
       if (source.preparationId) {
         if (!isUuid(source.preparationId)) return null;
         const { rows: [prep] } = await sql<{ id: string }>`
-          SELECT id FROM dbo.meal_preparations
+          SELECT id FROM meal_preparations
           WHERE household_id = ${householdId} AND meal_id = ${mealId} AND id = ${source.preparationId} AND archived_at IS NULL
         `.execute(transaction);
         if (!prep) return null;
@@ -97,9 +97,9 @@ export function addShoppingNeed(db: Database, householdId: string, userId: strin
     }
 
     const { rows: [need] } = await sql<{ id: string }>`
-      INSERT INTO dbo.shopping_needs (household_id, meal_id, preparation_id, week_start, product, unit, quantity_milli)
-      OUTPUT inserted.id VALUES (${householdId}, ${mealId}, ${preparationId},
-        CONVERT(date, ${'week' in source ? source.week : null}, 23), ${item.product}, ${item.unit}, ${item.quantity})
+      INSERT INTO shopping_needs (household_id, meal_id, preparation_id, week_start, product, unit, quantity_milli)
+      VALUES (${householdId}, ${mealId}, ${preparationId},
+        CAST(${'week' in source ? source.week : null} AS DATE), ${item.product}, ${item.unit}, ${item.quantity}) RETURNING id
     `.execute(transaction);
     return need.id;
   });
@@ -108,15 +108,15 @@ export function addShoppingNeed(db: Database, householdId: string, userId: strin
 async function activeNeed(db: Database, householdId: string, id: string) {
   const { rows } = await sql<Pick<ShoppingNeed, 'id' | 'mealId' | 'product' | 'unit' | 'quantity' | 'covered'>>`
     SELECT n.id, n.meal_id AS mealId, n.product, n.unit, n.quantity_milli AS quantity,
-      CONVERT(int, COALESCE(c.covered, 0)) AS covered
-    FROM dbo.shopping_needs AS n
-    LEFT JOIN dbo.meals AS m ON m.household_id = n.household_id AND m.id = n.meal_id
-    OUTER APPLY (
-      SELECT SUM(CONVERT(bigint, quantity_milli)) AS covered
-      FROM dbo.shopping_coverage WHERE household_id = n.household_id AND need_id = n.id
-    ) AS c
+      CAST(COALESCE(c.covered, 0) AS SIGNED) AS covered
+    FROM shopping_needs AS n
+    LEFT JOIN meals AS m ON m.household_id = n.household_id AND m.id = n.meal_id
+    LEFT JOIN (
+      SELECT household_id, need_id, SUM(quantity_milli) AS covered
+      FROM shopping_coverage GROUP BY household_id, need_id
+    ) AS c ON c.household_id = n.household_id AND c.need_id = n.id
     WHERE n.household_id = ${householdId} AND n.id = ${id} AND n.archived_at IS NULL
-      AND (n.meal_id IS NULL OR m.status = N'planned')
+      AND (n.meal_id IS NULL OR m.status = 'planned')
   `.execute(db);
   return rows[0] ?? null;
 }
@@ -130,7 +130,7 @@ export function updateShoppingNeed(db: Database, householdId: string, userId: st
     if (need.covered && shoppingKey(need.product, need.unit) !== shoppingKey(item.product, item.unit)) return 'purchased';
     await reducePurchaseReservations(transaction, householdId, need, item.quantity);
     await sql`
-      UPDATE dbo.shopping_needs SET product = ${item.product}, unit = ${item.unit}, quantity_milli = ${item.quantity}
+      UPDATE shopping_needs SET product = ${item.product}, unit = ${item.unit}, quantity_milli = ${item.quantity}
       WHERE household_id = ${householdId} AND id = ${need.id}
     `.execute(transaction);
     return 'saved';
@@ -143,7 +143,7 @@ export function removeShoppingNeed(db: Database, householdId: string, userId: st
     const need = await activeNeed(transaction, householdId, id);
     if (!need) return null;
     await reducePurchaseReservations(transaction, householdId, need, 0);
-    await sql`UPDATE dbo.shopping_needs SET archived_at = SYSUTCDATETIME() WHERE household_id = ${householdId} AND id = ${need.id}`.execute(transaction);
+    await sql`UPDATE shopping_needs SET archived_at = UTC_TIMESTAMP(3) WHERE household_id = ${householdId} AND id = ${need.id}`.execute(transaction);
     return true;
   });
 }
@@ -158,7 +158,7 @@ export function registerPurchase(db: Database, householdId: string, userId: stri
 
   return lockedInventory(db, householdId, userId, async (transaction) => {
     const existing = await sql<{ id: string }>`
-      SELECT id FROM dbo.shopping_purchases WHERE household_id = ${householdId} AND id = ${purchase.id}
+      SELECT id FROM shopping_purchases WHERE household_id = ${householdId} AND id = ${purchase.id}
     `.execute(transaction);
     if (existing.rows.length) return existing.rows[0].id;
 
@@ -177,22 +177,22 @@ export function registerPurchase(db: Database, householdId: string, userId: stri
     }
 
     const { rows: [saved] } = await sql<{ id: string }>`
-      INSERT INTO dbo.shopping_purchases (id, household_id, week_start, purchased_on, product, unit, quantity_milli, batch_id)
-      OUTPUT inserted.id VALUES (${purchase.id}, ${householdId}, CONVERT(date, ${purchase.week}, 23),
-        CONVERT(date, ${purchase.date}, 23), ${item.product}, ${item.unit}, ${item.quantity}, ${batchId})
+      INSERT INTO shopping_purchases (id, household_id, week_start, purchased_on, product, unit, quantity_milli, batch_id)
+      VALUES (${purchase.id}, ${householdId}, CAST(${purchase.week} AS DATE),
+        CAST(${purchase.date} AS DATE), ${item.product}, ${item.unit}, ${item.quantity}, ${batchId}) RETURNING id
     `.execute(transaction);
     const reserved = new Map<string, number>();
     for (const entry of coverage) {
       const need = byId.get(entry.needId)!;
       await sql`
-        INSERT INTO dbo.shopping_coverage (household_id, purchase_id, need_id, quantity_milli, source_name)
+        INSERT INTO shopping_coverage (household_id, purchase_id, need_id, quantity_milli, source_name)
         VALUES (${householdId}, ${saved.id}, ${entry.needId}, ${entry.quantity}, ${shoppingOrigin(need)})
       `.execute(transaction);
       if (batchId && need.mealId) reserved.set(need.mealId, (reserved.get(need.mealId) ?? 0) + entry.quantity);
     }
     for (const [mealId, quantity] of reserved) {
       await sql`
-        INSERT INTO dbo.meal_allocations (household_id, meal_id, batch_id, quantity_milli)
+        INSERT INTO meal_allocations (household_id, meal_id, batch_id, quantity_milli)
         VALUES (${householdId}, ${mealId}, ${batchId}, ${quantity})
       `.execute(transaction);
     }

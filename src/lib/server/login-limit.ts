@@ -3,28 +3,23 @@ import type { Database } from './db';
 
 export async function allowLogin(db: Database, email: string) {
   return db.transaction().execute(async (transaction) => {
-    const { rows: [entry] } = await sql<{ attempts: number; active: boolean }>`
-      SELECT attempts, CAST(CASE WHEN window_end > SYSUTCDATETIME() THEN 1 ELSE 0 END AS bit) AS active
-      FROM dbo.login_attempts WITH (UPDLOCK, HOLDLOCK) WHERE email = ${email}
+    await sql`
+      INSERT INTO login_attempts (email, attempts, window_end)
+      VALUES (${email}, 0, UTC_TIMESTAMP(3) + INTERVAL 15 MINUTE)
+      ON DUPLICATE KEY UPDATE email = VALUES(email)
     `.execute(transaction);
 
-    if (entry?.active && entry.attempts >= 10) return false;
-    if (entry) {
-      await sql`
-        UPDATE dbo.login_attempts SET attempts = ${entry.active ? entry.attempts + 1 : 1},
-        window_end = CASE WHEN ${entry.active} = 1 THEN window_end ELSE DATEADD(minute, 15, SYSUTCDATETIME()) END
-        WHERE email = ${email}
-      `.execute(transaction);
-    } else {
-      await sql`
-        INSERT INTO dbo.login_attempts (email, attempts, window_end)
-        VALUES (${email}, 1, DATEADD(minute, 15, SYSUTCDATETIME()))
-      `.execute(transaction);
-    }
-    return true;
+    const { numAffectedRows } = await sql`
+      UPDATE login_attempts
+      SET attempts = CASE WHEN window_end > UTC_TIMESTAMP(3) THEN attempts + 1 ELSE 1 END,
+          window_end = CASE WHEN window_end > UTC_TIMESTAMP(3) THEN window_end
+                            ELSE UTC_TIMESTAMP(3) + INTERVAL 15 MINUTE END
+      WHERE email = ${email} AND (window_end <= UTC_TIMESTAMP(3) OR attempts < 10)
+    `.execute(transaction);
+    return numAffectedRows === 1n;
   });
 }
 
 export async function clearLoginAttempts(db: Database, email: string) {
-  await sql`DELETE FROM dbo.login_attempts WHERE email = ${email}`.execute(db);
+  await sql`DELETE FROM login_attempts WHERE email = ${email}`.execute(db);
 }

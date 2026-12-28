@@ -4,16 +4,15 @@ x-app-image: &app-image
 
 x-app-database: &app-database
   DB_HOST: db
-  DB_PORT: "1433"
+  DB_PORT: "3306"
   DB_NAME: planmeal
   DB_USER: planmeal_app
-  DB_PASSWORD: ${MSSQL_APP_PASSWORD:?Define MSSQL_APP_PASSWORD}
-  DB_TRUST_SERVER_CERTIFICATE: "true"
+  DB_PASSWORD: ${MARIADB_APP_PASSWORD:?Define MARIADB_APP_PASSWORD}
 
-x-sql-server: &sql-server
-  image: mcr.microsoft.com/mssql/server:2025-latest
+x-mariadb: &mariadb
+  image: mariadb:lts-ubi
   healthcheck:
-    test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SET NOCOUNT ON; SELECT 1' > /dev/null"]
+    test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
     interval: 5s
     timeout: 5s
     retries: 24
@@ -44,31 +43,28 @@ services:
     command: ["node", "scripts/migrate.mjs", "--bootstrap"]
     environment:
       <<: *app-database
-      DB_BOOTSTRAP_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD}
+      DB_BOOTSTRAP_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Define MARIADB_ROOT_PASSWORD}
     depends_on:
       db:
         condition: service_healthy
   db:
-    <<: *sql-server
+    <<: *mariadb
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: ${MSSQL_PID:-Express}
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Define MARIADB_ROOT_PASSWORD}
     volumes:
-      - sql_data:/var/opt/mssql
+      - mariadb_data:/var/lib/mysql
     restart: unless-stopped
   test-db:
-    <<: *sql-server
+    <<: *mariadb
     profiles: ["test"]
     environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_PID: Developer
-      MSSQL_SA_PASSWORD: ${TEST_DB_PASSWORD:-PlanMeal_Test_2025!}
+      MARIADB_DATABASE: planmeal_test
+      MARIADB_ROOT_PASSWORD: ${TEST_DB_PASSWORD:-PlanMeal_Test_2025!}
     ports:
-      - "127.0.0.1:${TEST_DB_PORT:-11433}:1433"
+      - "127.0.0.1:${TEST_DB_PORT:-13306}:3306"
     volumes:
-      - sql_test_data:/var/opt/mssql
+      - mariadb_test_data:/var/lib/mysql
 
 volumes:
-  sql_data:
-  sql_test_data:
+  mariadb_data:
+  mariadb_test_data:

@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from '../database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { sql } from 'kysely';
@@ -76,8 +77,8 @@ test('dos cuentas comparten los pendientes y registran una compra parcial y otra
   } finally {
     try {
       await partnerContext.close();
-      if (householdId) await sql`DELETE FROM dbo.households WHERE id = ${householdId}`.execute(db);
-      await sql`DELETE FROM dbo.[user] WHERE email IN (${ownerEmail}, ${partnerEmail})`.execute(db);
+      if (householdId) await deleteTestHousehold(db, householdId);
+      await sql`DELETE FROM \`user\` WHERE email IN (${ownerEmail}, ${partnerEmail})`.execute(db);
     } finally { await db.destroy(); }
   }
 });

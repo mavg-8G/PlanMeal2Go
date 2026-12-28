@@ -18,16 +18,16 @@ type Totals = { batchId: string; kind: 'consume' | 'yield'; delta: number };
 
 export async function mealRecord(db: Database, householdId: string, mealId: string) {
   const { rows: totals } = await sql<Totals>`
-    SELECT batch_id AS batchId, kind, CONVERT(int, SUM(CONVERT(bigint, delta_milli))) AS delta
-    FROM dbo.inventory_movements WHERE household_id = ${householdId} AND meal_id = ${mealId}
+    SELECT batch_id AS batchId, kind, CAST(SUM(delta_milli) AS SIGNED) AS delta
+    FROM inventory_movements WHERE household_id = ${householdId} AND meal_id = ${mealId}
     GROUP BY batch_id, kind
   `.execute(db);
   const { rows: diners } = await sql<{ id: string; name: string }>`
-    SELECT d.user_id AS id, d.name FROM dbo.meal_record_diners AS d
+    SELECT d.user_id AS id, d.name FROM meal_record_diners AS d
     WHERE d.household_id = ${householdId} AND d.meal_id = ${mealId}
   `.execute(db);
   const { rows: planned } = await sql<{ id: string }>`
-    SELECT user_id AS id FROM dbo.meal_participants WHERE household_id = ${householdId} AND meal_id = ${mealId}
+    SELECT user_id AS id FROM meal_participants WHERE household_id = ${householdId} AND meal_id = ${mealId}
   `.execute(db);
   return { totals, diners, participants: (diners.length ? diners : planned).map(({ id }) => id) };
 }
@@ -96,18 +96,18 @@ export async function registerMeal(db: Database, householdId: string, userId: st
         consumed.set(batchId, output.served);
       } else {
         await sql`
-          UPDATE dbo.inventory_batches SET name = ${lot.name}, location = ${lot.location}, target_on = CONVERT(date, ${lot.target}, 23)
+          UPDATE inventory_batches SET name = ${lot.name}, location = ${lot.location}, target_on = CAST(${lot.target} AS DATE)
           WHERE household_id = ${householdId} AND id = ${batchId}
         `.execute(transaction);
       }
       if (existing) {
         await sql`
-          UPDATE dbo.meal_preparations SET name = ${output.name}, batch_id = ${batchId}, entry_mode = ${output.mode}
+          UPDATE meal_preparations SET name = ${output.name}, batch_id = ${batchId}, entry_mode = ${output.mode}
           WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${existing.id}
         `.execute(transaction);
       } else {
         await sql`
-          INSERT INTO dbo.meal_preparations (household_id, meal_id, name, batch_id, entry_mode)
+          INSERT INTO meal_preparations (household_id, meal_id, name, batch_id, entry_mode)
           VALUES (${householdId}, ${meal.id}, ${output.name}, ${batchId}, ${output.mode})
         `.execute(transaction);
       }
@@ -117,15 +117,15 @@ export async function registerMeal(db: Database, householdId: string, userId: st
       await stockMovement(transaction, householdId, id, 'consume', (oldConsumed.get(id) ?? 0) - (consumed.get(id) ?? 0), meal.id);
     }
     await replaceMealParticipants(transaction, householdId, meal.id, participants.filter((id) => members.has(id)));
-    await sql`DELETE FROM dbo.meal_record_diners WHERE household_id = ${householdId} AND meal_id = ${meal.id}`.execute(transaction);
+    await sql`DELETE FROM meal_record_diners WHERE household_id = ${householdId} AND meal_id = ${meal.id}`.execute(transaction);
     for (const id of participants) {
       await sql`
-        INSERT INTO dbo.meal_record_diners (household_id, meal_id, user_id, name)
+        INSERT INTO meal_record_diners (household_id, meal_id, user_id, name)
         VALUES (${householdId}, ${meal.id}, ${id}, ${dinerNames.get(id)!})
       `.execute(transaction);
     }
     await sql`
-      UPDATE dbo.meals SET status = N'completed', completed_at = COALESCE(completed_at, SYSUTCDATETIME()),
+      UPDATE meals SET status = 'completed', completed_at = COALESCE(completed_at, UTC_TIMESTAMP(3)),
         record_revision = record_revision + 1
       WHERE household_id = ${householdId} AND id = ${meal.id}
     `.execute(transaction);

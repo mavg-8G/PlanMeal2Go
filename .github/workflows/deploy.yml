@@ -12,21 +12,20 @@ permissions:
 
 jobs:
   tests:
-    name: Pruebas con SQL Server 2025
+    name: Pruebas con MariaDB
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       COMPOSE_PROJECT_NAME: planmeal2go_ci_${{ github.run_id }}
       TEST_DB_HOST: 127.0.0.1
-      TEST_DB_PORT: "11433"
+      TEST_DB_PORT: "13306"
       TEST_DB_NAME: planmeal_test
-      TEST_DB_USER: sa
+      TEST_DB_USER: root
       TEST_DB_PASSWORD: PlanMeal_DbTest_2025!
-      TEST_DB_TRUST_SERVER_CERTIFICATE: "true"
       ORIGIN: http://localhost:3000
       BETTER_AUTH_SECRET: development-only-compose-config-ci
-      MSSQL_SA_PASSWORD: PlanMeal_DbTest_2025!
-      MSSQL_APP_PASSWORD: PlanMeal_AppTest_2025!
+      MARIADB_ROOT_PASSWORD: PlanMeal_DbTest_2025!
+      MARIADB_APP_PASSWORD: PlanMeal_AppTest_2025!
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -40,16 +39,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
-      - name: Iniciar SQL Server de pruebas
-        id: sql-server
+      - name: Iniciar MariaDB de pruebas
+        id: mariadb
         run: |
           docker compose --profile test up -d --wait --wait-timeout 240 test-db
           npm run db:test:init
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Mostrar registros de SQL Server si fallan las pruebas
-        if: failure() && steps.sql-server.outcome != 'skipped'
+      - name: Mostrar registros de MariaDB si fallan las pruebas
+        if: failure() && steps.mariadb.outcome != 'skipped'
         run: docker compose --profile test logs --tail 150 test-db
 
   deploy:

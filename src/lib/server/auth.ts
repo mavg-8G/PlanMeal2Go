@@ -10,7 +10,7 @@ function createAuth() {
   }
 
   return betterAuth({
-    database: { db: database(), type: 'mssql', transaction: true },
+    database: { db: database(), type: 'mysql', transaction: true },
     baseURL: env.ORIGIN,
     secret: env.BETTER_AUTH_SECRET,
     telemetry: { enabled: false },

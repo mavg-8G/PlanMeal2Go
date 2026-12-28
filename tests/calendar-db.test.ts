@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from './database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -13,7 +14,7 @@ const partner = { id: `partner-${suffix}`, name: 'Cris', email: `partner-${suffi
 const other = { id: `other-${suffix}`, name: 'Sol', email: `other-${suffix}@example.test` };
 const week = calendarWeek('2027-01-05');
 
-describe.skipIf(!process.env.TEST_DB_HOST)('calendario con SQL Server', () => {
+describe.skipIf(!process.env.TEST_DB_HOST)('calendario con MariaDB', () => {
   let db: ReturnType<typeof connectDatabase>;
   let householdId: string;
   let otherHousehold: string;
@@ -24,7 +25,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('calendario con SQL Server', () => {
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner, other]) {
-      await sql`INSERT INTO dbo.[user] (id, name, email) VALUES (${person.id}, ${person.name}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.name}, ${person.email})`.execute(db);
     }
     householdId = await createHousehold(db, owner.id, 'Nuestra casa', 'America/Lima');
     otherHousehold = await createHousehold(db, other.id, 'Otra casa', 'UTC');
@@ -37,9 +38,9 @@ describe.skipIf(!process.env.TEST_DB_HOST)('calendario con SQL Server', () => {
     try {
       if (migrated) {
         for (const id of [householdId, otherHousehold].filter(Boolean)) {
-          await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
+          await deleteTestHousehold(db, id);
         }
-        await sql`DELETE FROM dbo.[user] WHERE id IN (${owner.id}, ${partner.id}, ${other.id})`.execute(db);
+        await sql`DELETE FROM \`user\` WHERE id IN (${owner.id}, ${partner.id}, ${other.id})`.execute(db);
       }
     } finally {
       await db.destroy();
@@ -99,7 +100,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('calendario con SQL Server', () => {
       expect(await listWeekMeals(db, id, owner.id, week, 'hogar')).toMatchObject([{ name: 'Tostadas', participants: [] }]);
       expect(await listWeekMeals(db, id, partner.id, week, 'mi-semana')).toEqual([]);
     } finally {
-      await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
+      await deleteTestHousehold(db, id);
     }
   });
 });

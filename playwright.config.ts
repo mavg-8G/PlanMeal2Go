@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-if (!process.env.TEST_DB_HOST) throw new Error('Configura TEST_DB_HOST y las credenciales de SQL Server de pruebas.');
+if (!process.env.TEST_DB_HOST) throw new Error('Configura TEST_DB_HOST y las credenciales de MariaDB de pruebas.');
 
 const port = process.env.PLAYWRIGHT_PORT ?? '4173';
 

@@ -9,12 +9,13 @@ export default async function startServer(config: FullConfig) {
   const child = spawn(process.execPath, ['scripts/migrate.mjs', '--serve'], {
     env: {
       ...process.env,
-      DB_HOST: db.server,
+      DB_HOST: db.host,
       DB_PORT: String(db.port),
-      DB_USER: db.userName,
+      DB_USER: db.user,
       DB_PASSWORD: db.password,
       DB_NAME: db.database,
-      DB_TRUST_SERVER_CERTIFICATE: String(db.trustServerCertificate),
+      DB_TLS: String(Boolean(db.ssl)),
+      DB_TLS_CA: db.ssl?.ca,
       HOST: origin.hostname,
       PORT: origin.port,
       ORIGIN: origin.origin,

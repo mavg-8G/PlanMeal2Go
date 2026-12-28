@@ -12,10 +12,10 @@ El producto permite coordinar desayunos, almuerzos y meriendas, saber para quié
 ## Arquitectura y despliegue
 
 - **Aplicación:** SvelteKit con TypeScript para las vistas, las acciones de formularios y las reglas de servidor. Un único servicio web simplifica el despliegue.
-- **Datos:** SQL Server 2025 con Kysely, Tedious y migraciones T-SQL versionadas. Usar cantidades decimales para ingredientes y compras, y porciones enteras para preparaciones cocinadas. El plan propone una porción de cada preparación por comensal y permite ajustar el total.
+- **Datos:** MariaDB con Kysely, mysql2 y migraciones SQL versionadas. Usar cantidades decimales para ingredientes y compras, y porciones enteras para preparaciones cocinadas. El plan propone una porción de cada preparación por comensal y permite ajustar el total.
 - **Acceso:** Better Auth para cuentas y sesiones. Alta mediante invitación al hogar, con enlace de uso único y caducidad. La aplicación comprueba la pertenencia al hogar en cada lectura y escritura. Un propietario administra miembros e invitaciones y los miembros editan el plan, los sobrantes y las compras.
-- **Servidor:** Docker Compose con aplicación y SQL Server 2025 Express por defecto. La base queda en la red interna con volumen persistente. El proxy inverso del servidor termina HTTPS. Documentar variables, alta inicial del propietario, migraciones, comprobación de salud, actualizaciones, copias de seguridad y restauración en una base vacía.
-- **Pruebas:** Vitest para reglas, pruebas de integración contra SQL Server 2025 y Playwright para recorridos con dos cuentas. Ejecutar integración y recorridos con datos independientes por prueba.
+- **Servidor:** Docker Compose con aplicación y MariaDB con la imagen `mariadb:lts-ubi`. La base queda en la red interna con volumen persistente. El proxy inverso del servidor termina HTTPS. Documentar variables, alta inicial del propietario, migraciones, comprobación de salud, actualizaciones, copias de seguridad y restauración en una base vacía.
+- **Pruebas:** Vitest para reglas, pruebas de integración contra MariaDB y Playwright para recorridos con dos cuentas. Ejecutar integración y recorridos con datos independientes por prueba.
 
 ## Modelo de datos y reglas
 
@@ -52,7 +52,7 @@ Las operaciones que cambian cantidades se ejecutan en transacciones. Validar dis
 
 | Etapa | Entrega | Criterio para avanzar |
 |---|---|---|
-| 1. Base y acceso | Proyecto SvelteKit, base SQL Server 2025, migraciones, Compose de desarrollo, cuentas, hogares e invitaciones | Dos cuentas pueden entrar en el mismo hogar. Una cuenta externa queda aislada. |
+| 1. Base y acceso | Proyecto SvelteKit, base MariaDB, migraciones, Compose de desarrollo, cuentas, hogares e invitaciones | Dos cuentas pueden entrar en el mismo hogar. Una cuenta externa queda aislada. |
 | 2. Calendario | Navegación semanal, participantes, vistas Hogar y Mi semana, edición de comidas | La pareja puede tener menús individuales o compartidos en el mismo horario y verlos desde ambas cuentas. |
 | 3. Inventario y registro | Tandas crudas y cocinadas, rendimiento, consumo y sobrantes, reservas y fechas objetivo | El flujo de las cuatro pechugas cuadra desde la compra hasta la confirmación de las comidas siguientes. |
 | 4. Compras semanales | Necesidades manuales, agrupación, compras parciales, historial y alta opcional en inventario | Ambos ven los mismos pendientes y los cambios de menú actualizan la lista sin duplicar movimientos. |

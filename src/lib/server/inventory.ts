@@ -31,43 +31,43 @@ export async function lockedInventory<T>(
 export async function inventoryMeal(db: Database, householdId: string, mealId: string) {
   if (!isUuid(mealId)) return null;
   const { rows } = await sql<InventoryMeal>`
-    SELECT id, name, CONVERT(char(10), meal_date, 23) AS [date], slot, status, record_revision AS revision
-    FROM dbo.meals WHERE household_id = ${householdId} AND id = ${mealId} AND status <> N'cancelled'
+    SELECT id, name, CAST(meal_date AS CHAR) AS date, slot, status, record_revision AS revision
+    FROM meals WHERE household_id = ${householdId} AND id = ${mealId} AND status <> 'cancelled'
   `.execute(db);
   return rows[0] ?? null;
 }
 
 export async function inventorySnapshot(db: Database, householdId: string) {
   const { rows: batches } = await sql<Batch>`
-    SELECT b.id, b.kind, b.name, b.unit, b.location, CONVERT(char(10), b.stocked_on, 23) AS [date],
-      CONVERT(char(10), b.target_on, 23) AS target, CONVERT(int, COALESCE(s.balance, 0)) AS balance
-    FROM dbo.inventory_batches AS b
+    SELECT b.id, b.kind, b.name, b.unit, b.location, CAST(b.stocked_on AS CHAR) AS date,
+      CAST(b.target_on AS CHAR) AS target, CAST(COALESCE(s.balance, 0) AS SIGNED) AS balance
+    FROM inventory_batches AS b
     LEFT JOIN (
-      SELECT batch_id, SUM(CONVERT(bigint, delta_milli)) AS balance
-      FROM dbo.inventory_movements WHERE household_id = ${householdId} GROUP BY batch_id
+      SELECT batch_id, SUM(delta_milli) AS balance
+      FROM inventory_movements WHERE household_id = ${householdId} GROUP BY batch_id
     ) AS s ON s.batch_id = b.id
     WHERE b.household_id = ${householdId}
   `.execute(db);
   const { rows: preparations } = await sql<Preparation>`
-    SELECT p.id, p.meal_id AS mealId, m.name AS mealName, m.status, m.slot, CONVERT(char(10), m.meal_date, 23) AS [date],
+    SELECT p.id, p.meal_id AS mealId, m.name AS mealName, m.status, m.slot, CAST(m.meal_date AS CHAR) AS date,
       p.name, p.expected_milli AS expected, p.batch_id AS batchId, p.entry_mode AS mode
-    FROM dbo.meal_preparations AS p JOIN dbo.meals AS m ON m.household_id = p.household_id AND m.id = p.meal_id
+    FROM meal_preparations AS p JOIN meals AS m ON m.household_id = p.household_id AND m.id = p.meal_id
     WHERE p.household_id = ${householdId} AND p.archived_at IS NULL
   `.execute(db);
   const { rows: allocations } = await sql<Allocation>`
-    SELECT a.id, a.meal_id AS mealId, m.name AS mealName, CONVERT(char(10), m.meal_date, 23) AS [date], m.slot,
+    SELECT a.id, a.meal_id AS mealId, m.name AS mealName, CAST(m.meal_date AS CHAR) AS date, m.slot,
       a.batch_id AS batchId, a.preparation_id AS preparationId, a.quantity_milli AS quantity, a.created_at AS created
-    FROM dbo.meal_allocations AS a JOIN dbo.meals AS m ON m.household_id = a.household_id AND m.id = a.meal_id
-    WHERE a.household_id = ${householdId} AND m.status = N'planned'
+    FROM meal_allocations AS a JOIN meals AS m ON m.household_id = a.household_id AND m.id = a.meal_id
+    WHERE a.household_id = ${householdId} AND m.status = 'planned'
   `.execute(db);
   return { ...allocateStock(batches, preparations, allocations), preparations };
 }
 
 export async function insertBatch(db: Database, householdId: string, lot: BatchInfo, id: string = randomUUID()) {
   const { rows: [batch] } = await sql<{ id: string }>`
-    INSERT INTO dbo.inventory_batches (id, household_id, kind, name, unit, stocked_on, location, target_on) OUTPUT inserted.id
-    VALUES (${id}, ${householdId}, ${lot.kind}, ${lot.name}, ${lot.unit}, CONVERT(date, ${lot.date}, 23),
-      ${lot.location}, CONVERT(date, ${lot.target}, 23))
+    INSERT INTO inventory_batches (id, household_id, kind, name, unit, stocked_on, location, target_on)
+    VALUES (${id}, ${householdId}, ${lot.kind}, ${lot.name}, ${lot.unit}, CAST(${lot.date} AS DATE),
+      ${lot.location}, CAST(${lot.target} AS DATE)) RETURNING id
   `.execute(db);
   return batch.id;
 }
@@ -78,7 +78,7 @@ export async function stockMovement(
 ) {
   if (!delta) return;
   await sql`
-    INSERT INTO dbo.inventory_movements (household_id, batch_id, meal_id, kind, delta_milli)
+    INSERT INTO inventory_movements (household_id, batch_id, meal_id, kind, delta_milli)
     VALUES (${householdId}, ${batchId}, ${mealId}, ${kind}, ${delta})
   `.execute(db);
 }
@@ -87,7 +87,7 @@ export function addStock(db: Database, householdId: string, userId: string, lot:
   if (!isUuid(receipt) || quantity <= 0 || (lot.kind === 'cooked' && quantity % 1000)) return null;
   return lockedInventory(db, householdId, userId, async (transaction) => {
     const existing = await sql<{ id: string }>`
-      SELECT id FROM dbo.inventory_batches WHERE household_id = ${householdId} AND id = ${receipt}
+      SELECT id FROM inventory_batches WHERE household_id = ${householdId} AND id = ${receipt}
     `.execute(transaction);
     if (existing.rows.length) return existing.rows[0].id;
     const id = await insertBatch(transaction, householdId, lot, receipt);
@@ -101,11 +101,11 @@ export function updateStock(
 ) {
   if (!isUuid(batchId)) return null;
   return lockedInventory(db, householdId, userId, async (transaction) => {
-    const { rows } = await sql`
-      UPDATE dbo.inventory_batches SET location = ${location}, target_on = CONVERT(date, ${target}, 23)
-      OUTPUT inserted.id WHERE household_id = ${householdId} AND id = ${batchId}
+    const { numAffectedRows } = await sql`
+      UPDATE inventory_batches SET location = ${location}, target_on = CAST(${target} AS DATE)
+      WHERE household_id = ${householdId} AND id = ${batchId}
     `.execute(transaction);
-    return rows.length === 1;
+    return numAffectedRows === 1n;
   });
 }
 
@@ -129,11 +129,11 @@ export function planPreparation(
     const meal = await inventoryMeal(transaction, householdId, mealId);
     if (meal?.status !== 'planned') return null;
     const statement = id
-      ? sql`UPDATE dbo.meal_preparations SET name = ${name}, expected_milli = ${expected} OUTPUT inserted.id
+      ? sql`UPDATE meal_preparations SET name = ${name}, expected_milli = ${expected}
           WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id} AND archived_at IS NULL`
-      : sql`INSERT INTO dbo.meal_preparations (household_id, meal_id, name, expected_milli) OUTPUT inserted.id
+      : sql`INSERT INTO meal_preparations (household_id, meal_id, name, expected_milli)
           VALUES (${householdId}, ${meal.id}, ${name}, ${expected})`;
-    return (await statement.execute(transaction)).rows.length === 1;
+    return (await statement.execute(transaction)).numAffectedRows === 1n;
   });
 }
 
@@ -142,12 +142,12 @@ export function removePreparation(db: Database, householdId: string, userId: str
   return lockedInventory(db, householdId, userId, async (transaction) => {
     const meal = await inventoryMeal(transaction, householdId, mealId);
     if (meal?.status !== 'planned') return null;
-    const { rows } = await sql`
-      UPDATE dbo.meal_preparations SET archived_at = SYSUTCDATETIME() OUTPUT inserted.id
+    const { numAffectedRows } = await sql`
+      UPDATE meal_preparations SET archived_at = UTC_TIMESTAMP(3)
       WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${id} AND archived_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM dbo.meal_allocations WHERE preparation_id = ${id})
+      AND NOT EXISTS (SELECT 1 FROM meal_allocations WHERE preparation_id = ${id})
     `.execute(transaction);
-    if (!rows.length) return false;
+    if (numAffectedRows !== 1n) return false;
     await archivePreparationNeeds(transaction, householdId, id);
     return true;
   });
@@ -173,10 +173,10 @@ export function reserveStock(
     const free = batch?.free ?? forecasts.find(({ id }) => id === prep?.id)?.free ?? 0;
     if (quantity > Math.max(current?.quantity ?? 0, free + (current?.filled ?? 0))) return 'unavailable';
     if (current) {
-      await sql`UPDATE dbo.meal_allocations SET quantity_milli = ${quantity} WHERE id = ${current.id}`.execute(transaction);
+      await sql`UPDATE meal_allocations SET quantity_milli = ${quantity} WHERE id = ${current.id}`.execute(transaction);
     } else {
       await sql`
-        INSERT INTO dbo.meal_allocations (household_id, meal_id, batch_id, preparation_id, quantity_milli)
+        INSERT INTO meal_allocations (household_id, meal_id, batch_id, preparation_id, quantity_milli)
         VALUES (${householdId}, ${meal.id}, ${source.kind === 'batch' ? source.id : null},
           ${source.kind === 'prep' ? source.id : null}, ${quantity})
       `.execute(transaction);
@@ -190,11 +190,11 @@ export function releaseStock(db: Database, householdId: string, userId: string, 
   return lockedInventory(db, householdId, userId, async (transaction) => {
     const meal = await inventoryMeal(transaction, householdId, mealId);
     if (meal?.status !== 'planned') return null;
-    const { rows } = await sql`
-      DELETE FROM dbo.meal_allocations OUTPUT deleted.id
+    const { numAffectedRows } = await sql`
+      DELETE FROM meal_allocations
       WHERE household_id = ${householdId} AND meal_id = ${meal.id} AND id = ${allocationId}
     `.execute(transaction);
-    return rows.length === 1;
+    return numAffectedRows === 1n;
   });
 }
 

@@ -1,77 +1,70 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { sql } from 'kysely';
+import { escape, escapeId } from 'mysql2';
 import { connectDatabase, databaseOptions } from './database.mjs';
 
-const directory = new URL('../migrations/', import.meta.url);
-const identifier = (name) => '[' + name.replaceAll(']', ']]') + ']';
-const literal = (value) => "N'" + value.replaceAll("'", "''") + "'";
+const directory = new URL('../migrations-mariadb/', import.meta.url);
 
 /** @param {ReturnType<typeof connectDatabase>} db */
 export async function migrate(db) {
-  await db.transaction().execute(async (transaction) => {
-    await sql`
-      DECLARE @lock_result int;
-      EXEC @lock_result = sys.sp_getapplock @Resource = N'planmeal2go-migrations',
-        @LockMode = N'Exclusive', @LockOwner = N'Transaction', @LockTimeout = 15000;
-      IF @lock_result < 0 THROW 51000, 'No se pudo bloquear el registro de migraciones.', 1;
-    `.execute(transaction);
-    await sql`
-      IF OBJECT_ID(N'dbo.schema_migrations', N'U') IS NULL
-        CREATE TABLE dbo.schema_migrations ([name] nvarchar(255) PRIMARY KEY);
-    `.execute(transaction);
-    const { rows } = await sql`SELECT [name] FROM dbo.schema_migrations`.execute(transaction);
-    const applied = new Set(rows.map(({ name }) => name));
-    const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
-    for (const name of files) {
-      if (applied.has(name)) continue;
-      await sql.raw(await readFile(new URL(name, directory), 'utf8')).execute(transaction);
-      await sql`INSERT INTO dbo.schema_migrations ([name]) VALUES (${name})`.execute(transaction);
+  await db.connection().execute(async (connection) => {
+    const { rows: [lock] } = await sql`SELECT GET_LOCK(CONCAT('planmeal2go:', DATABASE()), 15) AS acquired`.execute(connection);
+    if (lock.acquired !== 1) throw new Error('No se pudo bloquear el registro de migraciones.');
+    try {
+      await sql`CREATE TABLE IF NOT EXISTS schema_migrations (name varchar(255) PRIMARY KEY) ENGINE=InnoDB`.execute(connection);
+      const { rows } = await sql`SELECT name FROM schema_migrations`.execute(connection);
+      const applied = new Set(rows.map(({ name }) => name));
+      const files = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
+      for (const name of files) {
+        if (applied.has(name)) continue;
+        const source = await readFile(new URL(name, directory), 'utf8');
+        // Migration files contain plain DDL, with no semicolons inside statements.
+        for (const statement of source.split(';').map((part) => part.trim()).filter(Boolean)) {
+          await sql.raw(statement).execute(connection);
+        }
+        await sql`INSERT INTO schema_migrations (name) VALUES (${name})`.execute(connection);
+      }
+    } finally {
+      await sql`SELECT RELEASE_LOCK(CONCAT('planmeal2go:', DATABASE()))`.execute(connection);
     }
   });
 }
 
 /** @param {ReturnType<typeof databaseOptions>} options */
 export async function ensureDatabase(options) {
-  const master = connectDatabase({ ...options, database: 'master' });
+  const db = connectDatabase({ ...options, database: 'information_schema' });
   try {
-    const { rows } = await sql`SELECT DB_ID(${options.database}) AS id`.execute(master);
-    if (rows[0].id === null) await sql.raw('CREATE DATABASE ' + identifier(options.database)).execute(master);
+    await sql.raw(`CREATE DATABASE IF NOT EXISTS ${escapeId(options.database, true)} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`).execute(db);
   } finally {
-    await master.destroy();
+    await db.destroy();
   }
 }
 
 /** @param {ReturnType<typeof databaseOptions>} app */
 async function bootstrap(app) {
-  const adminUser = process.env.DB_BOOTSTRAP_USER || 'sa';
-  const adminPassword = process.env.DB_BOOTSTRAP_PASSWORD;
-  if (!adminPassword) throw new Error('Falta DB_BOOTSTRAP_PASSWORD.');
-  if (app.userName.toLowerCase() === adminUser.toLowerCase()) {
+  const user = process.env.DB_BOOTSTRAP_USER || 'root';
+  const password = process.env.DB_BOOTSTRAP_PASSWORD;
+  if (!password) throw new Error('Falta DB_BOOTSTRAP_PASSWORD.');
+  if (app.user.toLowerCase() === user.toLowerCase()) {
     throw new Error('El usuario de la aplicación debe ser distinto del usuario de instalación.');
   }
-  const admin = { ...app, userName: adminUser, password: adminPassword };
+  const admin = { ...app, user, password };
   await ensureDatabase(admin);
-  const login = identifier(app.userName);
-  const master = connectDatabase({ ...admin, database: 'master' });
-  try {
-    if (!(await sql`SELECT SUSER_ID(${app.userName}) AS id`.execute(master)).rows[0].id) {
-      await sql.raw(`CREATE LOGIN ${login} WITH PASSWORD = ${literal(app.password)}, CHECK_POLICY = ON`).execute(master);
-    }
-  } finally {
-    await master.destroy();
-  }
-
   const db = connectDatabase(admin);
   try {
     await migrate(db);
-    await db.transaction().execute(async (transaction) => {
-      const { rows } = await sql`SELECT USER_ID(${app.userName}) AS id`.execute(transaction);
-      if (rows[0].id === null) {
-        await sql.raw(`CREATE USER ${login} FOR LOGIN ${login} WITH DEFAULT_SCHEMA = dbo`).execute(transaction);
-      }
-      await sql.raw(`GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dbo TO ${login}`).execute(transaction);
-      await sql.raw(`DENY INSERT, UPDATE, DELETE ON dbo.schema_migrations TO ${login}`).execute(transaction);
-    });
+    const account = `${escape(app.user)}@'%'`;
+    await sql.raw(`CREATE USER IF NOT EXISTS ${account} IDENTIFIED BY ${escape(app.password)}`).execute(db);
+    await sql.raw(`ALTER USER ${account} IDENTIFIED BY ${escape(app.password)}`).execute(db);
+    const { rows } = await sql`
+      SELECT TABLE_NAME AS name FROM information_schema.TABLES
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE'
+    `.execute(db);
+    for (const { name } of rows) {
+      const privileges = name === 'schema_migrations' ? 'SELECT' : 'SELECT, INSERT, UPDATE, DELETE';
+      const table = `${escapeId(app.database, true)}.${escapeId(name, true)}`;
+      await sql.raw(`GRANT ${privileges} ON ${table} TO ${account}`).execute(db);
+    }
   } finally {
     await db.destroy();
   }

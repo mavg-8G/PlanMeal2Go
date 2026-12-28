@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from './database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ const partner = { id: `partner-${suffix}`, email: `partner-${suffix}@example.tes
 const stranger = { id: `stranger-${suffix}`, email: `stranger-${suffix}@example.test` };
 const limitedEmail = `tries-${suffix}@example.test`;
 
-describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
+describe.skipIf(!process.env.TEST_DB_HOST)('hogares con MariaDB', () => {
   let db: ReturnType<typeof connectDatabase>;
   let migrated = false;
   const households: string[] = [];
@@ -32,7 +33,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner, stranger]) {
-      await sql`INSERT INTO dbo.[user] (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
     }
   });
 
@@ -40,9 +41,9 @@ describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
     if (!db) return;
     try {
       if (migrated) {
-        for (const id of households) await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
-        await sql`DELETE FROM dbo.[user] WHERE id IN (${owner.id}, ${partner.id}, ${stranger.id})`.execute(db);
-        await sql`DELETE FROM dbo.login_attempts WHERE email = ${limitedEmail}`.execute(db);
+        for (const id of households) await deleteTestHousehold(db, id);
+        await sql`DELETE FROM \`user\` WHERE id IN (${owner.id}, ${partner.id}, ${stranger.id})`.execute(db);
+        await sql`DELETE FROM login_attempts WHERE email = ${limitedEmail}`.execute(db);
       }
     } finally {
       await db.destroy();
@@ -73,7 +74,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
   it('rechaza enlaces caducados y revocados y comprueba el rol', async () => {
     const id = await createHome('Caducidad');
     const expired = (await createInvitation(db, id, owner.id, partner.email))!;
-    await sql`UPDATE dbo.invitations SET expires_at = DATEADD(second, -1, SYSUTCDATETIME()) WHERE household_id = ${id}`.execute(db);
+    await sql`UPDATE invitations SET expires_at = (UTC_TIMESTAMP(3) - INTERVAL 1 SECOND) WHERE household_id = ${id}`.execute(db);
     expect(await readInvitation(db, expired)).toBeNull();
     expect(await acceptInvitation(db, expired, partner)).toBeNull();
 
@@ -99,7 +100,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('hogares con SQL Server', () => {
   it('limita los intentos de inicio de sesión y reabre la ventana al vencer', async () => {
     const results = await Promise.all(Array.from({ length: 12 }, () => allowLogin(db, limitedEmail)));
     expect(results.filter(Boolean)).toHaveLength(10);
-    await sql`UPDATE dbo.login_attempts SET window_end = DATEADD(second, -1, SYSUTCDATETIME()) WHERE email = ${limitedEmail}`.execute(db);
+    await sql`UPDATE login_attempts SET window_end = (UTC_TIMESTAMP(3) - INTERVAL 1 SECOND) WHERE email = ${limitedEmail}`.execute(db);
     expect(await allowLogin(db, limitedEmail)).toBe(true);
   });
 });

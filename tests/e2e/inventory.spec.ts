@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from '../database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { sql } from 'kysely';
@@ -67,8 +68,8 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await expect(page.getByText('1 porción libre')).toBeVisible();
   } finally {
     try {
-      if (householdId) await sql`DELETE FROM dbo.households WHERE id = ${householdId}`.execute(db);
-      await sql`DELETE FROM dbo.[user] WHERE email = ${email}`.execute(db);
+      if (householdId) await deleteTestHousehold(db, householdId);
+      await sql`DELETE FROM \`user\` WHERE email = ${email}`.execute(db);
     } finally { await db.destroy(); }
   }
 });

@@ -36,6 +36,7 @@ fi
 git merge --ff-only "$commit"
 test "$(git rev-parse HEAD)" = "$commit"
 docker compose config --quiet
+docker compose pull db
 docker compose build app
 docker compose up -d --wait --wait-timeout 240 db
 docker compose run --rm --no-deps db-init

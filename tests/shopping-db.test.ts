@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from './database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -21,7 +22,7 @@ const lettuce = { product: 'Lechuga', unit: 'piezas', quantity: 1000 };
 const chicken = { product: 'Pechuga', unit: 'piezas', quantity: 2000 };
 const stock = { location: 'refrigerador' as const, target: '2027-01-07' };
 
-describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con SQL Server', () => {
+describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con MariaDB', () => {
   let db: ReturnType<typeof connectDatabase>;
   let migrated = false;
   const homes: string[] = [];
@@ -31,7 +32,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con SQL Server',
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner]) {
-      await sql`INSERT INTO dbo.[user] (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
     }
   });
 
@@ -39,8 +40,8 @@ describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con SQL Server',
     if (!db) return;
     try {
       if (migrated) {
-        for (const id of homes) await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
-        await sql`DELETE FROM dbo.[user] WHERE id IN (${owner.id}, ${partner.id})`.execute(db);
+        for (const id of homes) await deleteTestHousehold(db, id);
+        await sql`DELETE FROM \`user\` WHERE id IN (${owner.id}, ${partner.id})`.execute(db);
       }
     } finally { await db.destroy(); }
   });

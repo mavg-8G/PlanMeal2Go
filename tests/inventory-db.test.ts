@@ -1,3 +1,4 @@
+import { deleteTestHousehold } from './database-cleanup';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +16,7 @@ const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.test` };
 const partner = { id: `partner-${suffix}`, email: `partner-${suffix}@example.test` };
 const date = '2027-01-05';
 
-describe.skipIf(!process.env.TEST_DB_HOST)('inventario con SQL Server', () => {
+describe.skipIf(!process.env.TEST_DB_HOST)('inventario con MariaDB', () => {
   let db: ReturnType<typeof connectDatabase>;
   let migrated = false;
   const homes: string[] = [];
@@ -25,7 +26,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('inventario con SQL Server', () => {
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner]) {
-      await sql`INSERT INTO dbo.[user] (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
     }
   });
 
@@ -33,8 +34,8 @@ describe.skipIf(!process.env.TEST_DB_HOST)('inventario con SQL Server', () => {
     if (!db) return;
     try {
       if (migrated) {
-        for (const id of homes) await sql`DELETE FROM dbo.households WHERE id = ${id}`.execute(db);
-        await sql`DELETE FROM dbo.[user] WHERE id IN (${owner.id}, ${partner.id})`.execute(db);
+        for (const id of homes) await deleteTestHousehold(db, id);
+        await sql`DELETE FROM \`user\` WHERE id IN (${owner.id}, ${partner.id})`.execute(db);
       }
     } finally { await db.destroy(); }
   });

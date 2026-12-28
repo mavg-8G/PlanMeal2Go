@@ -19,7 +19,7 @@ describe('semanas del calendario', () => {
     });
   });
 
-  it('rechaza fechas inexistentes y respeta el intervalo DATE de SQL Server', () => {
+  it('rechaza fechas inexistentes y respeta los límites de fecha del calendario', () => {
     expect(isCalendarDate('2028-02-29')).toBe(true);
     expect(isCalendarDate('2027-02-29')).toBe(false);
     expect(isCalendarDate('2027-01-3')).toBe(false);

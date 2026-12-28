@@ -1,45 +1,33 @@
-import { Kysely, MssqlDialect } from 'kysely';
-import * as Tarn from 'tarn';
-import * as Tedious from 'tedious';
+import { Kysely, MysqlDialect, CompiledQuery } from 'kysely';
+import { createPool } from 'mysql2';
 
 /** @param {Record<string, string | undefined>} env */
 export function databaseOptions(env, prefix = '') {
-  const server = env[prefix + 'DB_HOST'];
-  const userName = env[prefix + 'DB_USER'];
+  const host = env[prefix + 'DB_HOST'];
+  const user = env[prefix + 'DB_USER'];
   const password = env[prefix + 'DB_PASSWORD'];
-  const port = Number(env[prefix + 'DB_PORT'] || 1433);
-  if (!server || !userName || !password) {
+  const port = Number(env[prefix + 'DB_PORT'] || 3306);
+  if (!host || !user || !password) {
     throw new Error(`Configura ${prefix}DB_HOST, ${prefix}DB_USER y ${prefix}DB_PASSWORD.`);
   }
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Puerto de SQL Server inválido.');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Puerto de MariaDB inválido.');
+  const tls = env[prefix + 'DB_TLS'] === 'true';
+  const ca = env[prefix + 'DB_TLS_CA'];
   return {
-    server, userName, password, port,
+    host, user, password, port,
     database: env[prefix + 'DB_NAME'] || (prefix === 'TEST_' ? 'planmeal_test' : 'planmeal'),
-    trustServerCertificate: env[prefix + 'DB_TRUST_SERVER_CERTIFICATE'] === 'true'
+    ssl: tls ? { rejectUnauthorized: true, ...(ca ? { ca } : {}) } : undefined
   };
 }
 
 /** @param {ReturnType<typeof databaseOptions>} options */
 export function connectDatabase(options) {
   return new Kysely({
-    dialect: new MssqlDialect({
-      tarn: { ...Tarn, options: { min: 0, max: 10, acquireTimeoutMillis: 10000 } },
-      tedious: {
-        ...Tedious,
-        TYPES: { ...Tedious.TYPES, DateTime: Tedious.TYPES.DateTime2 },
-        connectionFactory: () => new Tedious.Connection({
-          server: options.server,
-          authentication: { type: 'default', options: { userName: options.userName, password: options.password } },
-          options: {
-            database: options.database,
-            port: options.port,
-            encrypt: true,
-            trustServerCertificate: options.trustServerCertificate,
-            useUTC: true,
-            connectTimeout: 5000,
-            requestTimeout: 30000
-          }
-        })
+    dialect: new MysqlDialect({
+      pool: createPool({ ...options, timezone: 'Z', connectionLimit: 10, connectTimeout: 5000,
+        flags: 'FOUND_ROWS', charset: 'utf8mb4' }),
+      onCreateConnection: async (connection) => {
+        await connection.executeQuery(CompiledQuery.raw("SET SESSION time_zone = '+00:00'"));
       }
     })
   });
