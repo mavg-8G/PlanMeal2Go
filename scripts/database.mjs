@@ -28,6 +28,8 @@ export function connectDatabase(options) {
         flags: 'FOUND_ROWS', charset: 'utf8mb4' }),
       onCreateConnection: async (connection) => {
         await connection.executeQuery(CompiledQuery.raw("SET SESSION time_zone = '+00:00'"));
+        // Household writes already lock the household row. Avoid locking gaps between unrelated households.
+        await connection.executeQuery(CompiledQuery.raw('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED'));
       }
     })
   });
