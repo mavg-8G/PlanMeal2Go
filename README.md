@@ -12,6 +12,13 @@ En **Compras**, ambos miembros comparten una lista por semana. Añade artículos
 
 Al registrar una compra parcial, la app propone cubrir primero las comidas más próximas. Puedes repartir la cantidad manualmente. **Añadir al inventario** guarda toda la cantidad comprada como una tanda cruda y reserva para cada comida la parte que la cubre. Las compras registradas siguen en el historial cuando editas un pendiente o cancelas una comida.
 
+## Instalar en el móvil
+
+- **iPhone.** Abre PlanMeal2Go en Safari. Pulsa **Compartir → Añadir a pantalla de inicio**, activa **Abrir como app web** si aparece y toca **Añadir**.
+- **Android.** Abre PlanMeal2Go en Chrome. En el menú **⋮**, elige **Instalar aplicación**. En algunas versiones aparece dentro de **Añadir a pantalla de inicio**.
+
+Desde el icono, PlanMeal2Go se abre sin la barra del navegador. La app requiere conexión para consultar y guardar los datos del hogar.
+
 ## Ejecutar en el servidor
 
 1. Copia `.env.example` a `.env`. Define contraseñas distintas para `MARIADB_ROOT_PASSWORD` y `MARIADB_APP_PASSWORD` con mayúsculas, minúsculas, números y símbolos. Define `BETTER_AUTH_SECRET` y `OWNER_SETUP_KEY` con dos valores aleatorios distintos de al menos 32 caracteres. Puedes usar `openssl rand -hex 32` para cada uno de estos dos secretos.
