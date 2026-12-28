@@ -1,5 +1,12 @@
 import type { Handle } from '@sveltejs/kit';
 import { authentication } from '$lib/server/auth';
+import { closeDatabase } from '$lib/server/db';
+
+export function init() {
+  process.once('sveltekit:shutdown', () => {
+    void closeDatabase().catch((error) => console.error('Error al cerrar la conexión con MariaDB:', error));
+  });
+}
 
 export const handle: Handle = async ({ event, resolve }) => {
   event.locals.user = null;

@@ -7,3 +7,7 @@ let connection: Database | undefined;
 export function database() {
   return connection ??= connectDatabase(databaseOptions(env));
 }
+
+export async function closeDatabase() {
+  await connection?.destroy();
+}
