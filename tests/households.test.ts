@@ -85,6 +85,26 @@ describe.skipIf(!process.env.TEST_DB_HOST)('hogares con MariaDB', () => {
     expect(await acceptInvitation(db, token, partner)).toBeNull();
   });
 
+  it('aísla la revocación entre hogares y no permite reutilizar un enlace revocado', async () => {
+    const first = await createHome('Primero');
+    const second = await createHome('Segundo');
+    const token = (await createInvitation(db, first, owner.id, partner.username))!;
+    const invite = (await readHousehold(db, first, owner.id))!.invitations[0];
+    expect(await revokeInvitation(db, second, owner.id, invite.id)).toBe(false);
+    expect(await readInvitation(db, token)).not.toBeNull();
+    expect(await revokeInvitation(db, first, owner.id, invite.id)).toBe(true);
+    expect(await revokeInvitation(db, first, owner.id, invite.id)).toBe(false);
+    expect(await readInvitation(db, token)).toBeNull();
+    expect(await acceptInvitation(db, token, partner)).toBeNull();
+  });
+
+  it('revierte la creación del hogar si no puede crear la membresía', async () => {
+    const name = `Sin propietario ${suffix}`;
+    await expect(createHousehold(db, `missing-${suffix}`, name, 'UTC')).rejects.toThrow();
+    const { rows } = await sql`SELECT id FROM households WHERE name = ${name}`.execute(db);
+    expect(rows).toEqual([]);
+  });
+
   it('permite al propietario quitar a un miembro y revoca sus invitaciones pendientes', async () => {
     const id = await createHome('Administración');
     const initial = (await createInvitation(db, id, owner.id, partner.username))!;

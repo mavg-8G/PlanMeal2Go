@@ -1,7 +1,7 @@
 {
   "extends": "$app/tsconfig",
   "include": ["src", "tests", "*.ts", ".svelte-kit/ambient.d.ts", ".svelte-kit/non-ambient.d.ts", ".svelte-kit/types/**/*.d.ts"],
-  "exclude": ["src/service-worker", "build"],
+  "exclude": ["src/service-worker", "src/service-worker.js", "build"],
   "compilerOptions": {
     "strict": true,
     "allowJs": true,

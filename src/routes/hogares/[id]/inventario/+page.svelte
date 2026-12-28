@@ -115,7 +115,7 @@
   .actions { margin-top: 1rem; }
   .lot-info { margin-top: .25rem; }
   .location, option { text-transform: capitalize; }
-  .warning { color: #773a18; }
+  .warning { color: var(--warning); }
   .paired { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; align-items: end; }
   .unit { padding-bottom: .65rem; }
   .discard { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }

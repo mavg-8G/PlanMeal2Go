@@ -175,7 +175,7 @@
   .calendar-controls { justify-content: space-between; margin-bottom: 1.1rem; }
   .switch, .week-navigation { display: flex; align-items: center; padding: .23rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
   .switch a, .week-navigation a { padding: .5rem .72rem; min-height: 2.5rem; border-radius: .63rem; display: inline-flex; gap: .42rem; align-items: center; justify-content: center; text-decoration: none; font-weight: 700; font-size: .88rem; transition: background-color .18s, color .18s; }
-  .switch a[aria-current="page"] { background: var(--deep); color: #fff; }
+  .switch a[aria-current="page"] { background: var(--hero); color: #fff; }
   .week-navigation a:hover, .switch a:not([aria-current]):hover { background: var(--moss); }
   .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .7rem; }
   .day { min-width: 0; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow); }
@@ -184,7 +184,7 @@
   .day time { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .2rem .4rem; }
   .day h2 strong { font-family: var(--display); font-size: 1.75rem; font-weight: 500; line-height: 1; }
   .current-day h2 { background: var(--peach); }
-  .day:target h2 { background: var(--deep); color: #fff; }
+  .day:target h2 { background: var(--hero); color: #fff; }
   .meal-slot { padding: .4rem .55rem .65rem; border-bottom: 1px solid var(--line); min-height: 4.65rem; }
   .meal-slot:last-child { border-bottom: 0; }
   .slot-header { display: flex; align-items: center; justify-content: space-between; gap: .2rem; }
@@ -192,13 +192,13 @@
   .add-meal { display: grid; flex-shrink: 0; place-items: center; width: 2rem; min-height: 2rem; color: var(--deep); background: var(--moss); text-decoration: none; border-radius: .58rem; font-size: 1.2rem; font-weight: 650; transition: background-color .18s, transform .2s; }
   .add-meal:hover { background: var(--apricot); transform: scale(1.07); }
   .add-meal:active { transform: scale(.95); }
-  .empty-slot { color: #69786e; }
+  .empty-slot { color: var(--muted); }
   .meals { display: grid; gap: .4rem; list-style: none; margin: .4rem 0 0; padding: 0; }
-  .meals li { display: grid; gap: .24rem; background: #edf3ee; border-radius: .55rem; border-inline-start: 2px solid #718f7e; padding: .46rem; overflow-wrap: anywhere; }
+  .meals li { display: grid; gap: .24rem; background: var(--moss); border-radius: .55rem; border-inline-start: 2px solid #718f7e; padding: .46rem; overflow-wrap: anywhere; }
   .meals a { font-size: .86rem; font-weight: 700; }
   .meals small { font-size: .75rem; }
   .meals .meal-details { font-size: .75rem; font-weight: 500; }
-  .meals .meal-warning { color: #773a18; }
+  .meals .meal-warning { color: var(--warning); }
   .calendar-form { max-width: 43rem; margin-bottom: 1.3rem; }
   .date-notice { display: flex; flex-wrap: wrap; gap: .45rem .8rem; margin-bottom: 1.1rem; padding: .8rem 1rem; border: 1px solid #ebcdb3; border-radius: .8rem; background: var(--peach); overflow-wrap: anywhere; }
   .date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
@@ -225,7 +225,7 @@
     .day-jump { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-bottom: .85rem; }
     .day-jump a { display: grid; place-items: center; gap: .22rem; padding: .45rem 0; min-height: 3.2rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--surface); text-transform: capitalize; font-size: .69rem; text-decoration: none; }
     .day-jump strong { font-size: .98rem; }
-    .day-jump a[aria-current], .day-jump a:hover { background: var(--deep); border-color: var(--deep); color: #fff; }
+    .day-jump a[aria-current], .day-jump a:hover { background: var(--hero); border-color: var(--hero); color: #fff; }
     .week-grid { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
     .day h2 { padding: .8rem 1rem; }
     .meal-slot { min-height: 0; padding: .4rem .75rem .5rem; }

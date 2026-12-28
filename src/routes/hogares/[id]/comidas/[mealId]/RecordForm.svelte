@@ -116,8 +116,8 @@
   .diners label, .reassignment label { display: flex; align-items: center; }
   input[type='checkbox'] { width: auto; accent-color: var(--green); }
   .entry-list { display: grid; gap: .75rem; }
-  .entry { padding: .6rem; background: #f5f4ed; border-radius: .45rem; }
+  .entry { padding: .6rem; background: var(--moss); border-radius: .45rem; }
   .paired { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
   .add-output { justify-content: flex-start; }
-  .reassignment { padding: .8rem; background: #f7ecd5; border-radius: .55rem; }
+  .reassignment { padding: .8rem; background: var(--peach); border-radius: .55rem; }
 </style>

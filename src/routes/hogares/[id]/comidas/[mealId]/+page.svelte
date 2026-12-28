@@ -151,6 +151,6 @@
 
 <style>
   .separated { margin-top: 1rem; }
-  .warning { color: #773a18; margin: .2rem 0; }
+  .warning { color: var(--warning); margin: .2rem 0; }
   .details > form { margin-top: .45rem; }
 </style>
