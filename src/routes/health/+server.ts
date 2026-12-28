@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { sql } from 'kysely';
-import { database } from '$lib/server/db';
+import { database } from '#lib/server/db';
 
 export async function GET() {
   try {

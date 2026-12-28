@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { describeFree, describeQuantity, quantityText, stockLocations } from '$lib/inventory';
+  import { describeFree, describeQuantity, quantityText, stockLocations } from '#lib/inventory';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
   let kind = $state(untrack(() => form?.draft?.kind === 'cooked' ? 'cooked' : 'raw'));

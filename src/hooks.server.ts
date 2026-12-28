@@ -1,6 +1,6 @@
-import type { Handle } from '@sveltejs/kit';
-import { authentication } from '$lib/server/auth';
-import { closeDatabase } from '$lib/server/db';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { authentication } from '#lib/server/auth';
+import { closeDatabase } from '#lib/server/db';
 
 export function init() {
   process.once('sveltekit:shutdown', () => {

@@ -1,11 +1,11 @@
-import { env } from '$env/dynamic/private';
+import * as env from '$app/env/private';
 import { fail, redirect } from '@sveltejs/kit';
 import { isAPIError } from 'better-auth/api';
-import { authentication } from '$lib/server/auth';
-import { database } from '$lib/server/db';
-import { emailAddress, field, setupKeyMatches } from '$lib/server/forms';
-import { readInvitation } from '$lib/server/households';
-import { allowLogin, clearLoginAttempts } from '$lib/server/login-limit';
+import { authentication } from '#lib/server/auth';
+import { database } from '#lib/server/db';
+import { emailAddress, field, setupKeyMatches } from '#lib/server/forms';
+import { readInvitation } from '#lib/server/households';
+import { allowLogin, clearLoginAttempts } from '#lib/server/login-limit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

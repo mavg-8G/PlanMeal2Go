@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { calendarWeek, mealSlots } from '$lib/calendar';
-  import { describeFree, describeQuantity, parseQuantity, quantityText } from '$lib/inventory';
+  import { calendarWeek, mealSlots } from '#lib/calendar';
+  import { describeFree, describeQuantity, parseQuantity, quantityText } from '#lib/inventory';
   import RecordForm from './RecordForm.svelte';
   import type { PageProps } from './$types';
 

@@ -1,11 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { calendarView, calendarWeek, dateInTimezone, isCalendarDate, isMealSlot } from '$lib/calendar';
-import { deleteMeal, listWeekMeals, saveMeal } from '$lib/server/calendar';
-import { database } from '$lib/server/db';
-import { field, requireUser } from '$lib/server/forms';
-import { listHouseholdMembers } from '$lib/server/households';
-import { inventorySnapshot, lockedInventory } from '$lib/server/inventory';
-import { nearTarget, stockByTarget } from '$lib/inventory';
+import { calendarView, calendarWeek, dateInTimezone, isCalendarDate, isMealSlot } from '#lib/calendar';
+import { deleteMeal, listWeekMeals, saveMeal } from '#lib/server/calendar';
+import { database } from '#lib/server/db';
+import { field, requireUser } from '#lib/server/forms';
+import { listHouseholdMembers } from '#lib/server/households';
+import { inventorySnapshot, lockedInventory } from '#lib/server/inventory';
+import { nearTarget, stockByTarget } from '#lib/inventory';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {

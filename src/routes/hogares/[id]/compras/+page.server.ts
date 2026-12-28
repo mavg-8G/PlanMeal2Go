@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { calendarWeek, dateInTimezone, isCalendarDate } from '$lib/calendar';
-import { parseQuantity, stockLocation } from '$lib/inventory';
-import { cleanShoppingLabel, groupShoppingNeeds, shoppingKey, type Coverage } from '$lib/shopping';
-import { listWeekMeals } from '$lib/server/calendar';
-import { database } from '$lib/server/db';
-import { field, isUuid, requireUser } from '$lib/server/forms';
-import { inventorySnapshot, lockedInventory } from '$lib/server/inventory';
+import { calendarWeek, dateInTimezone, isCalendarDate } from '#lib/calendar';
+import { parseQuantity, stockLocation } from '#lib/inventory';
+import { cleanShoppingLabel, groupShoppingNeeds, shoppingKey, type Coverage } from '#lib/shopping';
+import { listWeekMeals } from '#lib/server/calendar';
+import { database } from '#lib/server/db';
+import { field, isUuid, requireUser } from '#lib/server/forms';
+import { inventorySnapshot, lockedInventory } from '#lib/server/inventory';
 import {
   addShoppingNeed, listShoppingNeeds, listShoppingPurchases, registerPurchase, removeShoppingNeed, updateShoppingNeed
-} from '$lib/server/shopping';
+} from '#lib/server/shopping';
 import type { Actions, PageServerLoad } from './$types';
 
 const weekPath = (id: string, week: string) => `/hogares/${id}/compras?semana=${week}`;

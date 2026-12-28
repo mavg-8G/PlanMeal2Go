@@ -88,7 +88,7 @@ jobs:
           trap 'rm -f -- "$key_directory/key" "$key_directory/known_hosts"; rmdir -- "$key_directory"' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" | tr -d '\r' > "$key_directory/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" | tr -d '\r' > "$key_directory/known_hosts"
-          git archive --format=tar "$GITHUB_SHA" -- Dockerfile .dockerignore package.json package-lock.json svelte.config.js tsconfig.json vite.config.ts src migrations-mariadb scripts | \
+          git archive --format=tar "$GITHUB_SHA" -- Dockerfile .dockerignore package.json package-lock.json tsconfig.json vite.config.ts src migrations-mariadb scripts | \
           ssh -T -l "$DEPLOY_USER" -p "$DEPLOY_PORT" -i "$key_directory/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$key_directory/known_hosts" -o ConnectTimeout=15 \

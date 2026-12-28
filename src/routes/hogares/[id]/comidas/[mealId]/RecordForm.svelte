@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { describeFree, stockLocations, type Batch, type RecordDraft } from '$lib/inventory';
+  import { describeFree, stockLocations, type Batch, type RecordDraft } from '#lib/inventory';
 
   let { draft, batches, members, affected, message, completed }: {
     draft: RecordDraft;
