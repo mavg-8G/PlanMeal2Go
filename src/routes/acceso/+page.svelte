@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usernameHelp, usernameMaxLength, usernameMinLength, usernamePattern } from '#lib/username';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
   const inviteQuery = $derived(data.invitation ? `&invitacion=${data.invitation.token}` : '');
@@ -8,7 +9,7 @@
 
 <h1 class="title">Acceso</h1>
 {#if data.invitation}
-  <p class="intro">Te invitaron al hogar <strong>{data.invitation.name}</strong> con el correo <strong>{data.invitation.email}</strong>.</p>
+  <p class="intro">Te invitaron al hogar <strong>{data.invitation.name}</strong> para el usuario <strong>{data.invitation.username}</strong>.</p>
 {/if}
 
 <div class="grid">
@@ -16,11 +17,11 @@
     <h2>Iniciar sesión</h2>
     <form method="POST" action={`?/login${inviteQuery}`} class="fields">
       {#if data.invitation}<input type="hidden" name="token" value={data.invitation.token} />{/if}
-      <label>Correo
+      <label>Nombre de usuario
         {#if data.invitation}
-          <input name="email" type="email" autocomplete="username" value={data.invitation.email} readonly required />
+          <input name="username" type="text" autocomplete="username" value={data.invitation.username} readonly required />
         {:else}
-          <input name="email" type="email" autocomplete="username" maxlength="254" required />
+          <input name="username" type="text" autocomplete="username" minlength={usernameMinLength} maxlength={usernameMaxLength} pattern={usernamePattern} required />
         {/if}
       </label>
       <label>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128" required /></label>
@@ -34,12 +35,13 @@
       <h2>Crear cuenta</h2>
       <form method="POST" action={`?/register${inviteQuery}`} class="fields">
         {#if data.invitation}<input type="hidden" name="token" value={data.invitation.token} />{/if}
-        <label>Nombre <input name="name" autocomplete="name" maxlength="80" required /></label>
-        <label>Correo
+        <label>Nombre visible (opcional) <input name="name" autocomplete="name" maxlength="80" /></label>
+        <label>Nombre de usuario
           {#if data.invitation}
-            <input name="email" type="email" autocomplete="username" value={data.invitation.email} readonly required />
+            <input name="username" type="text" autocomplete="username" value={data.invitation.username} readonly required />
           {:else}
-            <input name="email" type="email" autocomplete="username" maxlength="254" required />
+            <input name="username" type="text" autocomplete="username" minlength={usernameMinLength} maxlength={usernameMaxLength} pattern={usernamePattern} required />
+            <small>{usernameHelp}</small>
           {/if}
         </label>
         <label>Contraseña <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required /><small>Mínimo 12 caracteres.</small></label>

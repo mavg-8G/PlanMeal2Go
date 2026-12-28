@@ -4,9 +4,9 @@ import type { Database } from './db';
 import { isUuid } from './forms';
 
 type Role = 'owner' | 'member';
-type Person = { id: string; email: string };
+type Person = { id: string; username: string };
 type Household = { id: string; name: string; timezone: string; role: Role };
-export type HouseholdMember = { id: string; name: string; email: string; role: Role };
+export type HouseholdMember = { id: string; name: string; username: string; role: Role };
 const inviteToken = /^[A-Za-z0-9_-]{43}$/;
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 const available = sql`accepted_at IS NULL AND revoked_at IS NULL AND expires_at > UTC_TIMESTAMP(3)`;
@@ -44,7 +44,7 @@ export async function householdForMember(db: Database, householdId: string, user
 
 export async function listHouseholdMembers(db: Database, householdId: string) {
   const { rows } = await sql<HouseholdMember>`
-    SELECT u.id, u.name, u.email, m.role FROM memberships AS m
+    SELECT u.id, u.name, u.username, m.role FROM memberships AS m
     JOIN \`user\` AS u ON u.id = m.user_id
     WHERE m.household_id = ${householdId} ORDER BY m.role DESC, u.name, u.id
   `.execute(db);
@@ -56,20 +56,20 @@ export async function readHousehold(db: Database, householdId: string, userId: s
   if (!household) return null;
   const members = await listHouseholdMembers(db, householdId);
   const invitations = household.role === 'owner'
-    ? (await sql<{ id: string; email: string; expires_at: Date }>`
-        SELECT id, email, expires_at FROM invitations
+    ? (await sql<{ id: string; username: string; expires_at: Date }>`
+        SELECT id, username, expires_at FROM invitations
         WHERE household_id = ${householdId} AND ${available} ORDER BY created_at DESC
       `.execute(db)).rows
     : [];
   return { ...household, members, invitations };
 }
 
-export async function createInvitation(db: Database, householdId: string, userId: string, email: string) {
+export async function createInvitation(db: Database, householdId: string, userId: string, username: string) {
   if (!isUuid(householdId)) return null;
   const token = randomBytes(32).toString('base64url');
   const { numAffectedRows } = await sql`
-    INSERT INTO invitations (household_id, email, token_digest)
-    SELECT household_id, ${email}, ${digest(token)} FROM memberships
+    INSERT INTO invitations (household_id, username, token_digest)
+    SELECT household_id, ${username}, ${digest(token)} FROM memberships
     WHERE household_id = ${householdId} AND user_id = ${userId} AND role = 'owner'
   `.execute(db);
   return numAffectedRows === 1n ? token : null;
@@ -77,8 +77,8 @@ export async function createInvitation(db: Database, householdId: string, userId
 
 export async function readInvitation(db: Database, token: string) {
   if (!inviteToken.test(token)) return null;
-  const { rows } = await sql<{ email: string; name: string }>`
-    SELECT i.email, h.name FROM invitations AS i JOIN households AS h ON h.id = i.household_id
+  const { rows } = await sql<{ username: string; name: string }>`
+    SELECT i.username, h.name FROM invitations AS i JOIN households AS h ON h.id = i.household_id
     WHERE token_digest = ${digest(token)} AND ${available}
   `.execute(db);
   return rows[0] ?? null;
@@ -104,8 +104,8 @@ export async function removeMember(db: Database, householdId: string, ownerId: s
   if (!isUuid(householdId)) return false;
   return db.transaction().execute(async (transaction) => {
     await lockHousehold(transaction, householdId);
-    const { rows: [member] } = await sql<{ email: string }>`
-      SELECT u.email FROM memberships AS m JOIN \`user\` AS u ON u.id = m.user_id
+    const { rows: [member] } = await sql<{ username: string }>`
+      SELECT u.username FROM memberships AS m JOIN \`user\` AS u ON u.id = m.user_id
       WHERE m.household_id = ${householdId} AND m.user_id = ${memberId} AND m.role = 'member'
       AND EXISTS (
         SELECT 1 FROM memberships WHERE household_id = ${householdId} AND user_id = ${ownerId} AND role = 'owner'
@@ -116,7 +116,7 @@ export async function removeMember(db: Database, householdId: string, ownerId: s
     await sql`DELETE FROM memberships WHERE household_id = ${householdId} AND user_id = ${memberId}`.execute(transaction);
     await sql`
       UPDATE invitations SET revoked_at = UTC_TIMESTAMP(3)
-      WHERE household_id = ${householdId} AND ${available} AND email = ${member.email}
+      WHERE household_id = ${householdId} AND ${available} AND username = ${member.username}
     `.execute(transaction);
     return true;
   });
@@ -125,10 +125,10 @@ export async function removeMember(db: Database, householdId: string, ownerId: s
 export async function acceptInvitation(db: Database, token: string, user: Person) {
   if (!inviteToken.test(token)) return null;
   const hash = digest(token);
-  const email = user.email.toLowerCase();
+  const username = user.username.toLowerCase();
   return db.transaction().execute(async (transaction) => {
     const { rows: [invitation] } = await sql<{ household_id: string }>`
-      SELECT household_id FROM invitations WHERE token_digest = ${hash} AND email = ${email} AND ${available}
+      SELECT household_id FROM invitations WHERE token_digest = ${hash} AND username = ${username} AND ${available}
     `.execute(transaction);
     if (!invitation) return null;
 

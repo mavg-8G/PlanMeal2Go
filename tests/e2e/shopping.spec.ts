@@ -20,21 +20,21 @@ async function addLettuceForMeal(page: Page, calendar: string, weekday: string, 
 test('dos cuentas comparten los pendientes y registran una compra parcial y otra con alta de inventario', async ({ browser, page }) => {
   test.setTimeout(60_000);
   const suffix = randomUUID();
-  const ownerEmail = `shopper-${suffix}@example.test`;
-  const partnerEmail = `buyer-${suffix}@example.test`;
+  const ownerUsername = `shopper-${suffix}`;
+  const partnerUsername = `buyer-${suffix}`;
   const partnerContext = await browser.newContext();
   const db = connectDatabase(databaseOptions(process.env, 'TEST_'));
   let householdId: string | undefined;
 
   try {
     await page.goto('/acceso');
-    await register(page, 'Álex', ownerEmail);
+    await register(page, 'Álex', ownerUsername);
     await page.getByLabel('Nombre del hogar').fill('Compras de casa');
     await page.getByRole('button', { name: 'Crear hogar' }).click();
     await expect(page.getByRole('heading', { name: 'Compras de casa' })).toBeVisible();
     const household = page.url();
     householdId = new URL(household).pathname.split('/').at(-1);
-    await page.getByLabel('Correo de la persona').fill(partnerEmail);
+    await page.getByLabel('Nombre de usuario de la persona').fill(partnerUsername);
     await page.getByRole('button', { name: 'Generar enlace' }).click();
     const invitation = await page.getByLabel('Enlace para compartir').inputValue();
     const partner = await partnerContext.newPage();
@@ -78,7 +78,7 @@ test('dos cuentas comparten los pendientes y registran una compra parcial y otra
     try {
       await partnerContext.close();
       if (householdId) await deleteTestHousehold(db, householdId);
-      await sql`DELETE FROM \`user\` WHERE email IN (${ownerEmail}, ${partnerEmail})`.execute(db);
+      await sql`DELETE FROM \`user\` WHERE username IN (${ownerUsername}, ${partnerUsername})`.execute(db);
     } finally { await db.destroy(); }
   }
 });

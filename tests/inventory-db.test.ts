@@ -12,8 +12,8 @@ import {
 import { mealRecord, registerMeal, type RecordInput } from '../src/lib/server/meal-record';
 
 const suffix = randomUUID();
-const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.test` };
-const partner = { id: `partner-${suffix}`, email: `partner-${suffix}@example.test` };
+const owner = { id: `owner-${suffix}`, username: `owner-${suffix}` };
+const partner = { id: `partner-${suffix}`, username: `partner-${suffix}` };
 const date = '2027-01-05';
 
 describe.skipIf(!process.env.TEST_DB_HOST)('inventario con MariaDB', () => {
@@ -26,7 +26,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('inventario con MariaDB', () => {
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner]) {
-      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, username, email) VALUES (${person.id}, ${person.id}, ${person.username}, ${person.username + "@example.test"})`.execute(db);
     }
   });
 
@@ -145,7 +145,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('inventario con MariaDB', () => {
 
   it('serializa reservas de dos usuarios y rechaza accesos desde otro hogar', async () => {
     const id = await home();
-    const invitation = await createInvitation(db, id, owner.id, partner.email);
+    const invitation = await createInvitation(db, id, owner.id, partner.username);
     await acceptInvitation(db, invitation!, partner);
     const batch = (await addStock(db, id, owner.id, cookedBatch('Sopa', date, 'refrigerador', null), 1000))!;
     const one = await meal(id, 'Álex', '2027-01-06');

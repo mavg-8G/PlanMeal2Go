@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usernameMaxLength, usernameMinLength, usernamePattern } from '#lib/username';
   import type { PageProps } from './$types';
   let { data, form }: PageProps = $props();
   const date = $derived(new Intl.DateTimeFormat('es', { dateStyle: 'medium', timeStyle: 'short', timeZone: data.household.timezone }));
@@ -20,7 +21,7 @@
     <ul class="list">
       {#each data.household.members as member (member.id)}
         <li class="row">
-          <div class="details"><strong>{member.name}</strong><small>{member.email}</small></div>
+          <div class="details"><strong>{member.name}</strong><small>{member.username}</small></div>
           <span class="pill">{member.role === 'owner' ? 'Propietario' : 'Miembro'}</span>
           {#if data.household.role === 'owner' && member.role === 'member'}
             <form method="POST" action="?/remove">
@@ -38,7 +39,7 @@
       <section class="card">
         <h2>Invitar a alguien</h2>
         <form method="POST" action="?/invite" class="fields">
-          <label>Correo de la persona <input name="email" type="email" maxlength="254" required /></label>
+          <label>Nombre de usuario de la persona <input name="username" type="text" minlength={usernameMinLength} maxlength={usernameMaxLength} pattern={usernamePattern} required /></label>
           {#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
           <button>Generar enlace</button>
         </form>
@@ -55,10 +56,10 @@
           <ul class="list">
             {#each data.household.invitations as invite (invite.id)}
               <li class="row">
-                <div class="details"><strong>{invite.email}</strong><small>Vence el {date.format(invite.expires_at)}</small></div>
+                <div class="details"><strong>{invite.username}</strong><small>Vence el {date.format(invite.expires_at)}</small></div>
                 <form method="POST" action="?/revoke">
                   <input type="hidden" name="invitationId" value={invite.id} />
-                  <button class="secondary" aria-label={`Revocar invitación de ${invite.email}`}>Revocar</button>
+                  <button class="secondary" aria-label={`Revocar invitación de ${invite.username}`}>Revocar</button>
                 </form>
               </li>
             {/each}

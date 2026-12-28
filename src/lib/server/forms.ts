@@ -10,11 +10,6 @@ export function field(form: FormData, key: string) {
   return typeof value === 'string' ? value : '';
 }
 
-export function emailAddress(value: string) {
-  const email = value.trim().toLowerCase();
-  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
-}
-
 export function timezoneValid(value: string) {
   if (!/^[A-Za-z0-9_+/-]{1,80}$/.test(value)) return false;
   try {

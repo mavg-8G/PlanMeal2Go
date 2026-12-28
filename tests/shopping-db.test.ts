@@ -14,8 +14,8 @@ import {
 } from '../src/lib/server/shopping';
 
 const suffix = randomUUID();
-const owner = { id: `owner-${suffix}`, email: `owner-${suffix}@example.test` };
-const partner = { id: `partner-${suffix}`, email: `partner-${suffix}@example.test` };
+const owner = { id: `owner-${suffix}`, username: `owner-${suffix}` };
+const partner = { id: `partner-${suffix}`, username: `partner-${suffix}` };
 const initialWeek = calendarWeek('2027-01-04');
 const nextWeek = calendarWeek('2027-01-11');
 const lettuce = { product: 'Lechuga', unit: 'piezas', quantity: 1000 };
@@ -32,7 +32,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con MariaDB', ()
     await migrate(db);
     migrated = true;
     for (const person of [owner, partner]) {
-      await sql`INSERT INTO \`user\` (id, name, email) VALUES (${person.id}, ${person.id}, ${person.email})`.execute(db);
+      await sql`INSERT INTO \`user\` (id, name, username, email) VALUES (${person.id}, ${person.id}, ${person.username}, ${person.username + "@example.test"})`.execute(db);
     }
   });
 
@@ -64,7 +64,7 @@ describe.skipIf(!process.env.TEST_DB_HOST)('compras compartidas con MariaDB', ()
 
   it('comparte los pendientes y aplica compras parciales sin duplicar la cobertura', async () => {
     const id = await home();
-    const token = (await createInvitation(db, id, owner.id, partner.email))!;
+    const token = (await createInvitation(db, id, owner.id, partner.username))!;
     await acceptInvitation(db, token, partner);
     const early = await meal(id, 'Ensalada de martes');
     const later = await meal(id, 'Ensalada de jueves', '2027-01-07');

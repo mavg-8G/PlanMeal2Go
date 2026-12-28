@@ -11,7 +11,7 @@
 <div class="bar">
   <div>
     <h1 class="title">Mis hogares</h1>
-    <p class="intro">Sesión de {data.user.name}</p>
+    <p class="intro">Sesión de {data.user.name}{data.user.name === data.user.username ? '' : ` (${data.user.username})`}</p>
   </div>
   <form method="POST" action="/salir"><button class="secondary">Cerrar sesión</button></form>
 </div>

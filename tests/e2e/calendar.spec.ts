@@ -18,20 +18,20 @@ async function addLunch(page: Page, day: string, name: string, diners: string[])
 test('dos cuentas pueden planear comidas y consultar su semana personal', async ({ browser, page }) => {
   test.setTimeout(60_000);
   const suffix = randomUUID();
-  const ownerEmail = `planner-${suffix}@example.test`;
-  const partnerEmail = `diner-${suffix}@example.test`;
+  const ownerUsername = `planner-${suffix}`;
+  const partnerUsername = `diner-${suffix}`;
   const partnerContext = await browser.newContext();
   const db = connectDatabase(databaseOptions(process.env, 'TEST_'));
   let householdId: string | undefined;
 
   try {
     await page.goto('/acceso');
-    await register(page, 'Álex', ownerEmail);
+    await register(page, 'Álex', ownerUsername);
     await page.getByLabel('Nombre del hogar').fill('Nuestra semana');
     await page.getByRole('button', { name: 'Crear hogar' }).click();
     await expect(page.getByRole('heading', { name: 'Nuestra semana' })).toBeVisible();
     householdId = new URL(page.url()).pathname.split('/').at(-1);
-    await page.getByLabel('Correo de la persona').fill(partnerEmail);
+    await page.getByLabel('Nombre de usuario de la persona').fill(partnerUsername);
     await page.getByRole('button', { name: 'Generar enlace' }).click();
     const invitation = await page.getByLabel('Enlace para compartir').inputValue();
     const partner = await partnerContext.newPage();
@@ -90,7 +90,7 @@ test('dos cuentas pueden planear comidas y consultar su semana personal', async 
     await partnerContext.close();
     try {
       if (householdId) await deleteTestHousehold(db, householdId);
-      await sql`DELETE FROM \`user\` WHERE email IN (${ownerEmail}, ${partnerEmail})`.execute(db);
+      await sql`DELETE FROM \`user\` WHERE username IN (${ownerUsername}, ${partnerUsername})`.execute(db);
     } finally {
       await db.destroy();
     }
