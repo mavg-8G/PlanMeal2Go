@@ -8,7 +8,7 @@
 
 <svelte:head><title>Mis hogares · PlanMeal2Go</title></svelte:head>
 
-<div class="bar">
+<div class="section-hero">
   <div>
     <h1 class="title">Mis hogares</h1>
     <p class="intro">Sesión de {data.user.name}{data.user.name === data.user.username ? '' : ` (${data.user.username})`}</p>
@@ -22,7 +22,13 @@
     {#if data.households.length}
       <ul class="list">
         {#each data.households as household (household.id)}
-          <li class="row"><a href={`/hogares/${household.id}`}>{household.name}</a><span class="pill">{household.role === 'owner' ? 'Propietario' : 'Miembro'}</span></li>
+          <li class="home-item">
+            <a class="home-link" href={`/hogares/${household.id}`}>
+              <span class="home-symbol" aria-hidden="true">⌂</span>
+              <span class="details"><strong>{household.name}</strong><small>{household.role === 'owner' ? 'Propietario' : 'Miembro'}</small></span>
+              <span class="home-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
         {/each}
       </ul>
     {:else}
@@ -39,3 +45,12 @@
     </form>
   </section>
 </div>
+
+<style>
+  .home-item { padding: .5rem 0; }
+  .home-link { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; min-height: 3.75rem; padding: .4rem; border-radius: .7rem; text-decoration: none; transition: background-color .18s; }
+  .home-link:hover { background: var(--moss); }
+  .home-symbol { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: .68rem; background: var(--moss); font-size: 1.5rem; }
+  .home-arrow { margin-right: .4rem; transition: transform .18s; }
+  .home-link:hover .home-arrow { transform: translateX(3px); }
+</style>

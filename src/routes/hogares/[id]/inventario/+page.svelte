@@ -15,12 +15,13 @@
 
 <svelte:head><title>Inventario · {data.household.name} · PlanMeal2Go</title></svelte:head>
 
-<div class="bar">
-  <a href={`/hogares/${data.household.id}/calendario`}>← Calendario</a>
-  <a href="#alta" class="button">Añadir tanda</a>
+<div class="section-hero">
+  <div>
+    <h1 class="title">Inventario</h1>
+    <p class="intro">{data.household.name}</p>
+  </div>
+  <a href="#alta" class="button accent"><span aria-hidden="true">＋</span> Añadir tanda</a>
 </div>
-<h1 class="title">Inventario</h1>
-<p class="intro">{data.household.name}</p>
 
 <div class="grid">
   {#each groups as group (group.title)}
@@ -118,5 +119,4 @@
   .paired { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .75rem; align-items: end; }
   .unit { padding-bottom: .65rem; }
   .discard { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
-  select { width: 100%; padding: .65rem .75rem; border: 1px solid #aeb6a7; border-radius: .45rem; color: var(--ink); background: white; font: inherit; }
 </style>

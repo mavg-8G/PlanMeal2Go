@@ -7,13 +7,17 @@
 
 <svelte:head><title>{data.household.name} · PlanMeal2Go</title></svelte:head>
 
-<div class="bar">
-  <a href="/hogares">← Mis hogares</a>
-  <form method="POST" action="/salir"><button class="secondary">Cerrar sesión</button></form>
+<div class="section-hero">
+  <div>
+    <a class="trail" href="/hogares">← Mis hogares</a>
+    <h1 class="title">{data.household.name}</h1>
+    <p class="intro">{data.household.timezone} · {data.household.members.length} {data.household.members.length === 1 ? 'miembro' : 'miembros'}</p>
+  </div>
+  <div class="hero-actions">
+    <a class="button accent" href={`/hogares/${data.household.id}/calendario`}>Ver calendario <span aria-hidden="true">→</span></a>
+    <form method="POST" action="/salir"><button class="secondary">Cerrar sesión</button></form>
+  </div>
 </div>
-<h1 class="title">{data.household.name}</h1>
-<p class="intro">{data.household.timezone}</p>
-<p><a class="button" href={`/hogares/${data.household.id}/calendario`}>Ver calendario</a></p>
 
 <div class="grid">
   <section class="card">
