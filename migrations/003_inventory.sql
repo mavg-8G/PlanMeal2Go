@@ -2,7 +2,7 @@ ALTER TABLE dbo.meals ADD
   status nvarchar(10) NOT NULL CONSTRAINT meals_status_default DEFAULT N'planned',
   completed_at datetime2(3) NULL,
   record_revision int NOT NULL CONSTRAINT meals_record_revision_default DEFAULT 0;
-ALTER TABLE dbo.meals ADD CONSTRAINT meals_status_check CHECK (status IN (N'planned', N'completed', N'cancelled'));
+EXEC(N'ALTER TABLE dbo.meals ADD CONSTRAINT meals_status_check CHECK (status IN (N''planned'', N''completed'', N''cancelled''))');
 
 CREATE TABLE dbo.meal_record_diners (
   household_id uniqueidentifier NOT NULL,
