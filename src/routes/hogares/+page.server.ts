@@ -1,12 +1,17 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { database } from '#lib/server/db';
 import { field, requireUser, timezoneValid } from '#lib/server/forms';
-import { createHousehold, listHouseholds } from '#lib/server/households';
+import { createHousehold } from '#lib/server/households';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, parent, url }) => {
   const user = requireUser(locals);
-  return { user, households: await listHouseholds(database(), user.id) };
+  const { households, activeHousehold } = await parent();
+  const creating = url.searchParams.has('crear');
+  if (activeHousehold && !creating && !url.searchParams.has('seleccionar')) {
+    redirect(303, `/hogares/${activeHousehold.id}`);
+  }
+  return { user, households, showCreate: creating || households.length === 0 };
 };
 
 export const actions = {

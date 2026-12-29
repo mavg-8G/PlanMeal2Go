@@ -11,8 +11,10 @@
 <div class="access-layout">
   <div class="access-cover">
     <img src={cover} width="900" height="900" alt="" fetchpriority="high" />
+    <div class="cover-message"><span class="eyebrow">MENOS IMPROVISAR. MÁS DISFRUTAR.</span><p>Una mesa bien pensada.<br />Una semana más tranquila.</p><span>Tu menú, tus compras y tu cocina, conectados.</span></div>
   </div>
   <div class="access-content">
+    <span class="section-kicker">BIENVENIDO A TU MESA</span>
     <h1 class="title">Acceso</h1>
     {#if data.invitation}
       <p class="intro">Te invitaron al hogar <strong>{data.invitation.name}</strong> para el usuario <strong>{data.invitation.username}</strong>.</p>
@@ -69,11 +71,19 @@
   .access-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(1.25rem, 5vw, 4.5rem); max-width: 70rem; margin-inline: auto; }
   .access-cover { position: relative; min-height: 32rem; overflow: hidden; border-radius: 1.65rem; background: var(--deep); box-shadow: var(--shadow); }
   .access-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; object-position: 52% 45%; animation: settle-in .7s ease-out both; }
+  .access-cover::after { content: ''; position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, #10271de8); }
+  .cover-message { position: absolute; z-index: 1; bottom: 2.25rem; left: 2rem; right: 2rem; color: #fff9ee; }
+  .cover-message .eyebrow { color: #d3e6cf; font-size: .6rem; }
+  .cover-message p { font-family: var(--display); font-size: clamp(1.7rem, 3vw, 2.6rem); letter-spacing: -.035em; line-height: 1.2; margin: .75rem 0 1rem; }
+  .cover-message > span:last-child { color: #e2e8dd; font-size: .8rem; }
   .access-content { min-width: 0; align-self: center; padding-block: .45rem; animation: lift-in .36s ease-out both; }
   .access-content button { width: 100%; }
   @media (max-width: 43rem) {
     .access-layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
     .access-cover { min-height: 0; height: clamp(7rem, 27vw, 14rem); border-radius: 1.1rem; }
+    .cover-message { bottom: 1rem; left: 1.25rem; }
+    .cover-message p { font-size: 1.25rem; margin: 0; }
+    .cover-message .eyebrow, .cover-message > span:last-child { display: none; }
     .access-content { padding: 0; }
   }
 </style>

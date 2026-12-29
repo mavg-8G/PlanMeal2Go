@@ -2,48 +2,37 @@
   import { onMount } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import { page } from '$app/state';
+  import Icon from '../lib/Icon.svelte';
   import brand from '../lib/assets/brand.png?no-inline';
   import appleIcon from '../lib/assets/apple-touch-icon.png?no-inline';
   import './app.css';
-  let { children } = $props();
-  type Theme = 'auto' | 'light' | 'dark';
-  let theme = $state<Theme>('auto');
+  let { children, data } = $props();
   let installEvent = $state<(Event & { prompt: () => Promise<void> }) | null>(null);
   let showInstallHelp = $state(false);
   onMount(() => {
-    try {
-      const saved = localStorage.getItem('planmeal-theme');
-      if (saved === 'light' || saved === 'dark') theme = saved;
-    } catch { /* Use the device preference. */ }
-    document.documentElement.dataset.theme = theme;
     const onInstall = (event: Event) => { event.preventDefault(); installEvent = event as Event & { prompt: () => Promise<void> }; };
     const onInstalled = () => { installEvent = null; showInstallHelp = false; };
     window.addEventListener('beforeinstallprompt', onInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => { window.removeEventListener('beforeinstallprompt', onInstall); window.removeEventListener('appinstalled', onInstalled); };
   });
-  function cycleTheme() {
-    theme = theme === 'auto' ? 'light' : theme === 'light' ? 'dark' : 'auto';
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('planmeal-theme', theme); } catch { /* Keep the choice for this visit. */ }
-  }
   async function installApp() {
     if (installEvent) { await installEvent.prompt(); installEvent = null; }
     else showInstallHelp = !showInstallHelp;
   }
-  const home = $derived(page.params.id ? `/hogares/${page.params.id}` : null);
+  const home = $derived(data.user && data.activeHousehold ? `/hogares/${data.activeHousehold.id}` : null);
   const week = $derived(page.url.searchParams.get('semana'));
   const weekQuery = $derived(week ? `?${new URLSearchParams({ semana: week })}` : '');
   const destinations = [
-    { path: '', label: 'Resumen', glyph: '⌂' },
-    { path: '/calendario', label: 'Calendario', glyph: '▦' },
-    { path: '/compras', label: 'Compras', glyph: '☷' },
-    { path: '/inventario', label: 'Inventario', glyph: '▣' }
-  ];
+    { path: '', label: 'Resumen', glyph: 'home' },
+    { path: '/calendario', label: 'Calendario', glyph: 'calendar' },
+    { path: '/compras', label: 'Compras', glyph: 'shopping' },
+    { path: '/inventario', label: 'Inventario', glyph: 'pantry' }
+  ] as const;
   const links = $derived(destinations.map(({ path, label, glyph }) => {
     const url = `${home}${path}`;
     const query = path === '/calendario' || path === '/compras' ? weekQuery : '';
-    return { label, glyph, href: `${url}${query}`, current: page.url.pathname === url };
+    return { label, glyph, href: `${url}${query}`, current: page.url.pathname === url || (path === '/calendario' && page.url.pathname.startsWith(`${home}/comidas/`)) };
   }));
 
   onNavigate(({ from, to, complete }) => {
@@ -65,21 +54,29 @@
   <link rel="apple-touch-icon" sizes="180x180" href={appleIcon} />
 </svelte:head>
 
+<a class="skip-link" href="#contenido">Saltar al contenido</a>
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" href="/">
       <img src={brand} width="38" height="38" alt="" />
-      PlanMeal2Go
+      <span>PlanMeal<span class="brand-ending">2Go</span><small>COMER BIEN, VIVIR MEJOR</small></span>
     </a>
+    {#if data.activeHousehold}
+      <a class="household-switch" href="/hogares?seleccionar" aria-label={`Cambiar de hogar. Actual: ${data.activeHousehold.name}`}>
+        <span class="switch-icon"><Icon name="home" size={18} /></span>
+        <span class="details"><small>Tu hogar</small><strong>{data.activeHousehold.name}</strong></span>
+        <Icon name="down" size={16} />
+      </a>
+    {/if}
     <div class="header-actions">
-      <button type="button" class="header-control" onclick={cycleTheme} aria-label={`Tema: ${theme === 'auto' ? 'automático' : theme === 'light' ? 'claro' : 'oscuro'}. Cambiar tema`} title="Cambiar tema">{theme === 'auto' ? '◐' : theme === 'light' ? '☀' : '☾'} <span>{theme === 'auto' ? 'Auto' : theme === 'light' ? 'Claro' : 'Oscuro'}</span></button>
-      <button type="button" class="header-control" onclick={installApp} aria-expanded={showInstallHelp}>⇩ <span>Instalar</span></button>
+      <button type="button" class="header-control" onclick={installApp} aria-label="Instalar aplicación" aria-expanded={showInstallHelp} aria-controls="install-help"><Icon name="download" size={18} /><span>Instalar</span></button>
+      <a class="button secondary header-control" href="/menu" aria-label="Menú" aria-current={page.url.pathname === '/menu' ? 'page' : undefined}><Icon name="menu" size={18} /><span>Menú</span></a>
     </div>
     {#if home}
       <nav class="workspace-nav" aria-label="Secciones del hogar">
         {#each links as link (link.label)}
           <a href={link.href} aria-current={link.current ? 'page' : undefined}>
-            <span class="nav-symbol" aria-hidden="true">{link.glyph}</span>{link.label}
+            <Icon name={link.glyph} size={19} />{link.label}
           </a>
         {/each}
       </nav>
@@ -87,13 +84,13 @@
   </div>
 </header>
 {#if showInstallHelp}
-  <aside class="install-help" aria-label="Instalar aplicación">
-    <button class="install-close" type="button" onclick={() => showInstallHelp = false} aria-label="Cerrar">×</button>
+  <aside class="install-help" id="install-help" aria-label="Instalar aplicación">
+    <button class="install-close" type="button" onclick={() => showInstallHelp = false} aria-label="Cerrar"><Icon name="close" /></button>
     <strong>PlanMeal2Go en tu pantalla de inicio</strong>
     <p>En iPhone o iPad, abre esta página en Safari y toca Compartir → «Añadir a pantalla de inicio». En Android, abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
   </aside>
 {/if}
 
-<main class={['shell', { 'has-workspace-nav': home !== null }]}>
+<main id="contenido" tabindex="-1" class={['shell', { 'has-workspace-nav': home !== null }]}>
   {@render children()}
 </main>

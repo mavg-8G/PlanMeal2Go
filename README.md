@@ -2,6 +2,8 @@
 
 [PlanMeal2Go](PLAN_IMPLEMENTACION.md) permite crear hogares compartidos y planificar su menú semanal. Usa SvelteKit, Better Auth y MariaDB.
 
+Al entrar, la aplicación abre el último hogar utilizado en ese navegador; si aún no perteneces a ninguno, te permite crear el primero. Desde **Menú** puedes cambiar de hogar, crear otro, elegir el tema **Claro**, **Oscuro** o **Automático**, y cerrar sesión. El tema automático sigue al dispositivo y la elección se conserva al recargar.
+
 Desde un hogar, abre **Ver calendario** para planear desayunos, almuerzos y meriendas de lunes a domingo según su zona horaria. Puedes programar varios menús en un mismo turno, elegir los comensales de cada comida y moverla a otra fecha. La vista **Hogar** muestra el plan completo. **Mi semana** muestra las comidas en las que participas.
 
 Desde el calendario, abre **Inventario** para dar de alta crudos o cocinados, editar la ubicación y la fecha objetivo, y registrar descartes. Cada tanda muestra su saldo físico, reservado y libre. El calendario avisa desde tres días antes de la fecha objetivo y también señala las reservas posteriores a esa fecha o con cantidades pendientes.
@@ -83,9 +85,13 @@ export TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=13306 TEST_DB_NAME=planmeal_test TEST
 export TEST_DB_PASSWORD='PlanMeal_Test_2025!'
 npm run db:test:init
 npm test
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run test:e2e
 docker compose --profile test stop test-db
 ```
 
 En PowerShell, asigna cada variable con `$env:TEST_DB_HOST = '127.0.0.1'` y el mismo patrón para las demás. Si cambias el puerto o la contraseña de la instancia de prueba en Compose, usa esos mismos valores para ejecutar las suites. `db:test:init` crea la base si falta y aplica el esquema. Las pruebas crean y borran sus propios datos. Playwright compila la aplicación y arranca el mismo servidor Node que usa la imagen. Si ya tienes Chrome, puedes indicar `PLAYWRIGHT_CHANNEL=chrome`.
+
+La suite de navegador se ejecuta en Chromium de escritorio, Chrome móvil (Pixel 7) y WebKit móvil (iPhone 13). Incluye los flujos compartidos de calendario, compras e inventario, el cambio y la creación de hogares, el cierre de sesión, la navegación con teclado, los temas y el diseño entre 320 y 1280 píxeles. Para ejecutar solo escritorio, usa `npm run test:e2e -- --project=chromium`.
+
+GitHub Actions ejecuta estas pruebas con una base MariaDB dedicada. Conserva durante siete días el informe HTML y el informe JUnit, junto con capturas, vídeos y trazas de los fallos, en el artefacto **playwright-results**. Puedes abrir el informe local con `npx playwright show-report`.

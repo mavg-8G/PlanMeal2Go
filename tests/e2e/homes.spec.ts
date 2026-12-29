@@ -6,6 +6,69 @@ import { connectDatabase, databaseOptions } from '../../scripts/database.mjs';
 
 import { register, testPassword } from './accounts';
 
+test('abre el último hogar y permite crear y cambiar hogares desde el menú', async ({ page }) => {
+  const suffix = randomUUID();
+  const username = `homes-${suffix}`;
+  const db = connectDatabase(databaseOptions(process.env, 'TEST_'));
+  const householdIds: string[] = [];
+
+  try {
+    await page.goto('/acceso');
+    await register(page, 'Alicia', username);
+    await expect(page.getByRole('heading', { name: 'Crear hogar', exact: true })).toBeVisible();
+
+    const createHome = async (name: string) => {
+      await page.getByLabel('Nombre del hogar').fill(name);
+      await page.getByLabel('Zona horaria').fill('UTC');
+      await page.getByRole('button', { name: 'Crear hogar', exact: true }).click();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      householdIds.push(new URL(page.url()).pathname.split('/').at(-1)!);
+      return page.url();
+    };
+
+    const firstName = `Primero ${suffix}`;
+    const secondName = `Segundo ${suffix}`;
+    const firstUrl = await createHome(firstName);
+    await page.goto('/');
+    await expect(page).toHaveURL(firstUrl);
+    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('link', { name: 'Crear nuevo hogar', exact: true }).click();
+
+    // A server-side validation error must keep the explicit creation form open.
+    await page.getByLabel('Nombre del hogar').fill('Prueba inválida');
+    await page.getByLabel('Zona horaria').fill('Invalid/Timezone');
+    await page.getByRole('button', { name: 'Crear hogar', exact: true }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    const secondUrl = await createHome(secondName);
+    await page.goto('/');
+    await expect(page).toHaveURL(secondUrl);
+
+    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('link', { name: 'Cambiar de hogar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Crear hogar', exact: true })).toHaveCount(0);
+    await page.getByRole('link', { name: new RegExp(firstName) }).click();
+    await expect(page).toHaveURL(firstUrl);
+    await page.reload();
+    await page.goto('/');
+    await expect(page).toHaveURL(firstUrl);
+
+    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+    await expect(page).toHaveURL(/\/acceso$/);
+    await page.getByLabel('Nombre de usuario').first().fill(username);
+    await page.getByLabel('Contraseña').first().fill(testPassword);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL(firstUrl);
+  } finally {
+    try {
+      for (const id of householdIds) await deleteTestHousehold(db, id);
+      await sql`DELETE FROM \`user\` WHERE username = ${username}`.execute(db);
+    } finally {
+      await db.destroy();
+    }
+  }
+});
+
 test('dos cuentas comparten un hogar y una tercera no tiene acceso', async ({ browser, page }) => {
   const suffix = randomUUID();
   const ownerUsername = `owner-${suffix}`;
@@ -59,6 +122,7 @@ test('dos cuentas comparten un hogar y una tercera no tiene acceso', async ({ br
     expect(unauthorized.status()).toBe(404);
 
     await partner.goto(householdUrl);
+    await partner.getByRole('link', { name: 'Menú', exact: true }).click();
     await partner.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(partner.getByRole('heading', { name: 'Acceso' })).toBeVisible();
     const formerEmail = `${partnerUsername}@example.test`;
@@ -72,10 +136,13 @@ test('dos cuentas comparten un hogar y una tercera no tiene acceso', async ({ br
     await partner.getByLabel('Nombre de usuario').first().fill(partnerUsername.toUpperCase());
     await partner.getByLabel('Contraseña').first().fill(testPassword);
     await partner.getByRole('button', { name: 'Entrar' }).click();
-    await expect(partner.getByRole('link', { name: home })).toBeVisible();
+    await expect(partner).toHaveURL(householdUrl);
+    await expect(partner.getByRole('heading', { name: home })).toBeVisible();
     await page.getByRole('button', { name: 'Quitar a Cris' }).click();
     await expect(page.getByText('Cris', { exact: true })).toHaveCount(0);
     expect((await partner.goto(householdUrl))?.status()).toBe(404);
+    await partner.goto('/');
+    await expect(partner.getByRole('heading', { name: 'Crear hogar', exact: true })).toBeVisible();
   } finally {
     await Promise.all([partnerContext.close(), otherContext.close()]);
     try {

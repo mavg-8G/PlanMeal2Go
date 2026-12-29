@@ -48,12 +48,25 @@ jobs:
         run: |
           test -n "$TEST_DB_HOST"
           npm test
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Ejecutar pruebas de navegador y adaptación móvil
         run: npm run test:e2e
+      - name: Guardar informes, capturas y trazas de Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Mostrar registros de MariaDB si fallan las pruebas
         if: failure() && steps.mariadb.outcome != 'skipped'
         run: docker compose --profile test logs --tail 150 test-db
+      - name: Detener MariaDB de pruebas
+        if: always()
+        run: docker compose --profile test down --volumes
 
   deploy:
     name: Desplegar en producción
