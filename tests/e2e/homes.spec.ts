@@ -7,6 +7,7 @@ import { connectDatabase, databaseOptions } from '../../scripts/database.mjs';
 import { register, testPassword } from './accounts';
 
 test('abre el último hogar y permite crear y cambiar hogares desde el menú', async ({ page }) => {
+  test.setTimeout(60_000);
   const suffix = randomUUID();
   const username = `homes-${suffix}`;
   const db = connectDatabase(databaseOptions(process.env, 'TEST_'));
@@ -42,6 +43,20 @@ test('abre el último hogar y permite crear y cambiar hogares desde el menú', a
     const secondUrl = await createHome(secondName);
     await page.goto('/');
     await expect(page).toHaveURL(secondUrl);
+
+    for (const section of ['/calendario?semana=2027-01-04&vista=mi-semana', '/compras?semana=2027-01-04', '/inventario', '']) {
+      await page.goto(`${secondUrl}${section}`);
+      await page.getByRole('button', { name: `Cambiar de hogar. Actual: ${secondName}`, exact: true }).click();
+      const homes = page.getByRole('dialog', { name: 'Hogares', exact: true });
+      await expect(homes).toBeVisible();
+      await expect(page).toHaveURL(`${secondUrl}${section}`);
+      await homes.getByRole('link', { name: firstName, exact: true }).click();
+      await expect(page).toHaveURL(`${firstUrl}${section}`);
+      await expect(homes).not.toBeVisible();
+      await expect(page.getByRole('button', { name: `Cambiar de hogar. Actual: ${firstName}`, exact: true })).toBeVisible();
+    }
+    await page.goto('/');
+    await expect(page).toHaveURL(firstUrl);
 
     await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await page.getByRole('link', { name: 'Cambiar de hogar', exact: true }).click();

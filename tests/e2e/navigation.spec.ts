@@ -54,7 +54,7 @@ test('los accesos rápidos abren las secciones y conservan la semana al navegar'
 test('el menú y el cambio de hogar están disponibles desde todas las secciones', async ({ page, home }) => {
   for (const path of ['', '/calendario', '/compras', '/inventario']) {
     await page.goto(`${home.url}${path}`);
-    await expect(page.getByRole('link', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).toBeVisible();
     await expect(page).toHaveURL(`${home.url}${path}`);
@@ -106,9 +106,16 @@ test('los nombres largos y los ajustes caben en móvil, tableta y escritorio', a
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(home.url);
-    const household = await page.getByRole('link', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true }).boundingBox();
+    const household = await page.getByRole('button', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true }).boundingBox();
     const menu = await page.getByRole('button', { name: 'Menú', exact: true }).boundingBox();
     expect(household!.height).toBe(menu!.height);
+    await page.getByRole('button', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true }).click();
+    const homes = page.getByRole('dialog', { name: 'Hogares', exact: true });
+    await expect(homes).toBeVisible();
+    const homesBounds = await homes.boundingBox();
+    expect(homesBounds!.x).toBeGreaterThanOrEqual(0);
+    expect(homesBounds!.x + homesBounds!.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Menú', exact: true }).click();
     const dropdown = await page.getByRole('dialog', { name: 'Menú', exact: true }).boundingBox();
     expect(dropdown!.x).toBeGreaterThanOrEqual(0);
@@ -120,6 +127,27 @@ test('los nombres largos y los ajustes caben en móvil, tableta y escritorio', a
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${path} a ${width}px`).toBe(true);
     }
   }
+});
+
+test('el selector de hogar se cierra sin navegar y permite elegir el hogar actual', async ({ page, home }) => {
+  const url = `${home.url}/calendario?semana=2027-01-04&vista=mi-semana`;
+  await page.goto(url);
+  const trigger = page.getByRole('button', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Hogares', exact: true });
+  await trigger.click();
+  await expect(page).toHaveURL(url);
+  await expect(dialog.getByRole('link', { name: home.name, exact: true })).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('Escape');
+  await expect(dialog).not.toBeVisible();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.mouse.click(1, 200);
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(url);
+  await trigger.click();
+  await dialog.getByRole('link', { name: home.name, exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page).toHaveURL(url);
 });
 
 test('el calendario aprovecha el ancho de la pantalla y mantiene la semana a la vista', async ({ page, home }) => {

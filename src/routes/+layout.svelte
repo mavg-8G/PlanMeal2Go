@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import Icon from '../lib/Icon.svelte';
   import AccountMenu from '../lib/AccountMenu.svelte';
+  import HouseholdMenu from '../lib/HouseholdMenu.svelte';
   import brand from '../lib/assets/brand.png?no-inline';
   import appleIcon from '../lib/assets/apple-touch-icon.png?no-inline';
   import './app.css';
@@ -48,13 +49,7 @@
       <img src={brand} width="38" height="38" alt="" />
       <span>PlanMeal<span class="brand-ending">2Go</span><small>COMER BIEN, VIVIR MEJOR</small></span>
     </a>
-    {#if data.activeHousehold}
-      <a class="household-switch" href="/hogares?seleccionar" aria-label={`Cambiar de hogar. Actual: ${data.activeHousehold.name}`}>
-        <span class="switch-icon"><Icon name="home" size={18} /></span>
-        <span class="details"><strong>{data.activeHousehold.name}</strong></span>
-        <Icon name="down" size={16} />
-      </a>
-    {/if}
+    <HouseholdMenu {data} />
     <div class="header-actions">
       <AccountMenu {data} />
     </div>

@@ -4,6 +4,8 @@
 
 Al entrar, la aplicación abre el último hogar utilizado en ese navegador; si aún no perteneces a ninguno, te permite crear el primero. El botón **Menú** abre un desplegable sobre la pantalla actual para cambiar de hogar, crear otro, elegir el tema **Claro**, **Oscuro** o **Automático**, y cerrar sesión. Puedes cerrarlo con Escape, con el botón de cierre o pulsando fuera. El tema automático sigue al dispositivo y la elección se conserva al recargar.
 
+El botón del hogar también abre un desplegable con los hogares disponibles y señala el actual. Cambiar de hogar conserva la sección, la semana y la vista del calendario. Desde el detalle de una comida, abre el calendario del nuevo hogar.
+
 Desde un hogar, abre **Ver calendario** para planear desayunos, almuerzos y meriendas de lunes a domingo según su zona horaria. Puedes programar varios menús en un mismo turno, elegir los comensales de cada comida y moverla a otra fecha. La vista **Hogar** muestra el plan completo. **Mi semana** muestra las comidas en las que participas.
 
 Desde el calendario, abre **Inventario** para dar de alta crudos o cocinados, editar la ubicación y la fecha objetivo, y registrar descartes. Cada tanda muestra su saldo físico, reservado y libre. El calendario avisa desde tres días antes de la fecha objetivo y también señala las reservas posteriores a esa fecha o con cantidades pendientes.
