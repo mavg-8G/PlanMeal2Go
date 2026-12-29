@@ -55,28 +55,29 @@ test('el menú y el cambio de hogar están disponibles desde todas las secciones
   for (const path of ['', '/calendario', '/compras', '/inventario']) {
     await page.goto(`${home.url}${path}`);
     await expect(page.getByRole('link', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Menú', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).toBeVisible();
+    await expect(page).toHaveURL(`${home.url}${path}`);
     await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Crear nuevo hogar', exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Volver al hogar', exact: true }).click();
-    await expect(page).toHaveURL(home.url);
+    await page.getByRole('button', { name: 'Cerrar menú', exact: true }).click();
+    await expect(page).toHaveURL(`${home.url}${path}`);
   }
 });
 
 test('el tema se conserva al navegar y cerrar sesión impide reabrir el hogar', async ({ page, home }) => {
-  await page.getByRole('link', { name: 'Menú', exact: true }).click();
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
   await page.getByRole('radio', { name: 'Oscuro', exact: true }).check();
-  await page.getByRole('link', { name: 'Volver al hogar', exact: true }).click();
+  await page.getByRole('button', { name: 'Cerrar menú', exact: true }).click();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.getByRole('navigation', { name: 'Secciones del hogar' }).getByRole('link', { name: 'Inventario', exact: true }).click();
-  await page.getByRole('link', { name: 'Menú', exact: true }).click();
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Oscuro', exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   await expect(page).toHaveURL(/\/acceso$/);
   await page.goto(home.url);
   await expect(page).toHaveURL(/\/acceso$/);
-  await page.getByRole('link', { name: 'Menú', exact: true }).click();
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Crear nuevo hogar', exact: true })).toHaveCount(0);
   await expect(page.getByText(home.name, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Iniciar sesión', exact: true })).toBeVisible();
@@ -104,10 +105,28 @@ test('los nombres largos y los ajustes caben en móvil, tableta y escritorio', a
   test.setTimeout(90_000);
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['', '/calendario', '/compras', '/inventario', '/menu', '/hogares?seleccionar', '/hogares?crear']) {
-      await page.goto(path.startsWith('/menu') || path.startsWith('/hogares?') ? path : `${home.url}${path}`);
-      await expect(page.getByRole('link', { name: 'Menú', exact: true })).toBeVisible();
+    await page.goto(home.url);
+    const household = await page.getByRole('link', { name: `Cambiar de hogar. Actual: ${home.name}`, exact: true }).boundingBox();
+    const menu = await page.getByRole('button', { name: 'Menú', exact: true }).boundingBox();
+    expect(household!.height).toBe(menu!.height);
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
+    const dropdown = await page.getByRole('dialog', { name: 'Menú', exact: true }).boundingBox();
+    expect(dropdown!.x).toBeGreaterThanOrEqual(0);
+    expect(dropdown!.x + dropdown!.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press('Escape');
+    for (const path of ['', '/calendario', '/compras', '/inventario', '/hogares?seleccionar', '/hogares?crear']) {
+      await page.goto(path.startsWith('/hogares?') ? path : `${home.url}${path}`);
+      await expect(page.getByRole('button', { name: 'Menú', exact: true })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${path} a ${width}px`).toBe(true);
     }
   }
+});
+
+test('el calendario aprovecha el ancho de la pantalla y mantiene la semana a la vista', async ({ page, home }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${home.url}/calendario?semana=2027-01-04`);
+  await expect(page.locator('.week-grid')).toBeVisible();
+  const week = await page.locator('.week-grid').boundingBox();
+  expect(week!.width).toBeGreaterThan(1375);
+  expect(week!.y).toBeLessThan(350);
 });

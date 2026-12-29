@@ -15,7 +15,7 @@
     <h1 class="title">{data.showCreate && data.households.length ? 'Un nuevo comienzo' : 'Mis hogares'}</h1>
     <p class="intro">Hola, {data.user.name}. Todo lo que necesitas para organizar tu mesa, en un solo lugar.</p>
   </div>
-  <a class="button secondary" href="/menu">Volver al menú</a>
+  {#if data.activeHousehold}<a class="button secondary" href={`/hogares/${data.activeHousehold.id}`}>Volver al hogar</a>{/if}
 </div>
 
 <div class="grid">
@@ -27,7 +27,7 @@
       <ul class="list">
         {#each data.households as household (household.id)}
           <li class="home-item">
-            <a class="home-link" href={`/hogares/${household.id}`} data-sveltekit-preload-data="off" aria-current={data.activeHousehold?.id === household.id ? 'true' : undefined}>
+            <a class="home-link" href={`/hogares/${household.id}`} data-sveltekit-preload-data="false" aria-current={data.activeHousehold?.id === household.id ? 'true' : undefined}>
               <span class="home-symbol"><Icon name="home" size={24} /></span>
               <span class="details"><strong>{household.name}</strong><small>{household.role === 'owner' ? 'Propietario' : 'Miembro'}{data.activeHousehold?.id === household.id ? ' · Hogar actual' : ''}</small></span>
               <span class="home-arrow"><Icon name={data.activeHousehold?.id === household.id ? 'check' : 'arrow'} size={18} /></span>

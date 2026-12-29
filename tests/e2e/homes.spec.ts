@@ -31,7 +31,7 @@ test('abre el último hogar y permite crear y cambiar hogares desde el menú', a
     const firstUrl = await createHome(firstName);
     await page.goto('/');
     await expect(page).toHaveURL(firstUrl);
-    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await page.getByRole('link', { name: 'Crear nuevo hogar', exact: true }).click();
 
     // A server-side validation error must keep the explicit creation form open.
@@ -43,7 +43,7 @@ test('abre el último hogar y permite crear y cambiar hogares desde el menú', a
     await page.goto('/');
     await expect(page).toHaveURL(secondUrl);
 
-    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await page.getByRole('link', { name: 'Cambiar de hogar', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Crear hogar', exact: true })).toHaveCount(0);
     await page.getByRole('link', { name: new RegExp(firstName) }).click();
@@ -52,7 +52,7 @@ test('abre el último hogar y permite crear y cambiar hogares desde el menú', a
     await page.goto('/');
     await expect(page).toHaveURL(firstUrl);
 
-    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(page).toHaveURL(/\/acceso$/);
     await page.getByLabel('Nombre de usuario').first().fill(username);
@@ -122,7 +122,7 @@ test('dos cuentas comparten un hogar y una tercera no tiene acceso', async ({ br
     expect(unauthorized.status()).toBe(404);
 
     await partner.goto(householdUrl);
-    await partner.getByRole('link', { name: 'Menú', exact: true }).click();
+    await partner.getByRole('button', { name: 'Menú', exact: true }).click();
     await partner.getByRole('button', { name: 'Cerrar sesión' }).click();
     await expect(partner.getByRole('heading', { name: 'Acceso' })).toBeVisible();
     const formerEmail = `${partnerUsername}@example.test`;

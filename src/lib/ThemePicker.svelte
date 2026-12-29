@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Icon from './Icon.svelte';
   type Theme = 'auto' | 'light' | 'dark';
+  let { compact = false }: { compact?: boolean } = $props();
   let theme = $state<Theme>('auto');
   const options = [
     { value: 'light', label: 'Claro', glyph: 'sun' },
@@ -21,13 +22,13 @@
   }
 </script>
 
-<fieldset>
+<fieldset class={{ compact }}>
   <legend>Apariencia</legend>
-  <p class="intro">Elige el tema de la aplicación. Automático sigue la configuración de tu dispositivo.</p>
+  {#if !compact}<p class="intro">Elige el tema de la aplicación. Automático sigue la configuración de tu dispositivo.</p>{/if}
   <div class="theme-options">
     {#each options as option}
       <label class={{ selected: theme === option.value }}>
-        <span class={`theme-preview ${option.value}`} aria-hidden="true"><span class="preview-nav"></span><span class="preview-hero"></span><span class="preview-card"></span><Icon name={option.glyph} size={16} /></span>
+        {#if !compact}<span class={`theme-preview ${option.value}`} aria-hidden="true"><span class="preview-nav"></span><span class="preview-hero"></span><span class="preview-card"></span><Icon name={option.glyph} size={16} /></span>{/if}
         <span class="theme-label"><input type="radio" name="theme" aria-label={option.label} value={option.value} checked={theme === option.value} onchange={() => selectTheme(option.value)} />{option.label}</span>
       </label>
     {/each}
@@ -54,5 +55,10 @@
   .auto { background: linear-gradient(90deg, #f6f5ef 50%, #132018 50%); }
   .auto .preview-hero { background: linear-gradient(90deg, #2b604a 50%, #acd7b7 50%); }
   .auto :global(svg) { color: #acd7b7; }
+  .compact { padding: .3rem .5rem; }
+  .compact legend { margin-bottom: .5rem; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .compact .theme-options { gap: .35rem; }
+  .compact label { display: flex; justify-content: center; min-height: 2.75rem; padding: .4rem .2rem; border-radius: .45rem; }
+  .compact .theme-label { margin: 0; font-size: .72rem; }
   @media (max-width: 25rem) { label { padding: .4rem; } .theme-options { gap: .4rem; } .theme-label { font-size: .68rem; } }
 </style>

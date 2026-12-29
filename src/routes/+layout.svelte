@@ -2,6 +2,7 @@
   import { onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '../lib/Icon.svelte';
+  import AccountMenu from '../lib/AccountMenu.svelte';
   import brand from '../lib/assets/brand.png?no-inline';
   import appleIcon from '../lib/assets/apple-touch-icon.png?no-inline';
   import './app.css';
@@ -50,12 +51,12 @@
     {#if data.activeHousehold}
       <a class="household-switch" href="/hogares?seleccionar" aria-label={`Cambiar de hogar. Actual: ${data.activeHousehold.name}`}>
         <span class="switch-icon"><Icon name="home" size={18} /></span>
-        <span class="details"><small>Tu hogar</small><strong>{data.activeHousehold.name}</strong></span>
+        <span class="details"><strong>{data.activeHousehold.name}</strong></span>
         <Icon name="down" size={16} />
       </a>
     {/if}
     <div class="header-actions">
-      <a class="button secondary header-control" href="/menu" aria-label="Menú" aria-current={page.url.pathname === '/menu' ? 'page' : undefined}><Icon name="menu" size={18} /><span>Menú</span></a>
+      <AccountMenu {data} />
     </div>
     {#if home}
       <nav class="workspace-nav" aria-label="Secciones del hogar">
@@ -69,6 +70,6 @@
   </div>
 </header>
 
-<main id="contenido" tabindex="-1" class={['shell', { 'has-workspace-nav': home !== null }]}>
+<main id="contenido" tabindex="-1" class={['shell', { 'has-workspace-nav': home !== null, 'workspace-wide': Boolean(page.params.id) }]}>
   {@render children()}
 </main>

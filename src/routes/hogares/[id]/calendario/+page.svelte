@@ -57,7 +57,7 @@
 
 <svelte:head><title>Calendario · {data.household.name} · PlanMeal2Go</title></svelte:head>
 
-<div class="section-hero">
+<div class="section-hero calendar-header">
   <div>
     <a class="trail" href={`/hogares/${data.household.id}`}>← {data.household.name}</a>
     <h1 class="title">Calendario semanal</h1>
@@ -171,13 +171,18 @@
 </div>
 
 <style>
+  .calendar-header { padding: 0; margin-bottom: .8rem; border-radius: 0; background: transparent; color: var(--ink); }
+  .calendar-header::after { display: none; }
+  .calendar-header .title { font-family: inherit; font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 650; letter-spacing: -.035em; margin-bottom: .3rem; }
+  .calendar-header .intro { color: var(--muted); font-size: .82rem; }
+  .calendar-header .trail { color: var(--muted); margin-bottom: .4rem; font-size: .75rem; }
   .calendar-controls, .week-navigation, .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-  .calendar-controls { justify-content: space-between; margin-bottom: 1.1rem; }
+  .calendar-controls { justify-content: space-between; margin-bottom: .75rem; }
   .switch, .week-navigation { display: flex; align-items: center; padding: .23rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
   .switch a, .week-navigation a { padding: .5rem .72rem; min-height: 2.5rem; border-radius: .63rem; display: inline-flex; gap: .42rem; align-items: center; justify-content: center; text-decoration: none; font-weight: 700; font-size: .88rem; transition: background-color .18s, color .18s; }
   .switch a[aria-current="page"] { background: var(--hero); color: #fff; }
   .week-navigation a:hover, .switch a:not([aria-current]):hover { background: var(--moss); }
-  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .7rem; }
+  .week-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
   .day { min-width: 0; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow); }
   .day:target, .current-day { border-color: #ba8c70; }
   .day h2 { margin: 0; padding: .75rem; background: var(--moss); border-radius: calc(1rem - 1px) calc(1rem - 1px) 0 0; font-size: .92rem; text-transform: capitalize; }

@@ -2,7 +2,7 @@
 
 [PlanMeal2Go](PLAN_IMPLEMENTACION.md) permite crear hogares compartidos y planificar su menú semanal. Usa SvelteKit, Better Auth y MariaDB.
 
-Al entrar, la aplicación abre el último hogar utilizado en ese navegador; si aún no perteneces a ninguno, te permite crear el primero. Desde **Menú** puedes cambiar de hogar, crear otro, elegir el tema **Claro**, **Oscuro** o **Automático**, y cerrar sesión. El tema automático sigue al dispositivo y la elección se conserva al recargar.
+Al entrar, la aplicación abre el último hogar utilizado en ese navegador; si aún no perteneces a ninguno, te permite crear el primero. El botón **Menú** abre un desplegable sobre la pantalla actual para cambiar de hogar, crear otro, elegir el tema **Claro**, **Oscuro** o **Automático**, y cerrar sesión. Puedes cerrarlo con Escape, con el botón de cierre o pulsando fuera. El tema automático sigue al dispositivo y la elección se conserva al recargar.
 
 Desde un hogar, abre **Ver calendario** para planear desayunos, almuerzos y meriendas de lunes a domingo según su zona horaria. Puedes programar varios menús en un mismo turno, elegir los comensales de cada comida y moverla a otra fecha. La vista **Hogar** muestra el plan completo. **Mi semana** muestra las comidas en las que participas.
 

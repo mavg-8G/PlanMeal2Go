@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test('el menú sin sesión muestra preferencias y acceso sin opciones de otros hogares', async ({ page }) => {
-  await page.goto('/menu');
-  await expect(page.getByRole('heading', { name: 'Menú', exact: true })).toBeVisible();
+  await page.goto('/acceso');
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(3);
   await expect(page.getByRole('link', { name: 'Iniciar sesión', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Crear nuevo hogar', exact: true })).toHaveCount(0);
@@ -11,11 +12,16 @@ test('el menú sin sesión muestra preferencias y acceso sin opciones de otros h
 });
 
 test('permite saltar al contenido y elegir el tema con el teclado', async ({ page }) => {
-  await page.goto('/menu');
+  await page.goto('/acceso');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Saltar al contenido', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
+  const menu = page.getByRole('button', { name: 'Menú', exact: true });
+  await expect(menu).toBeEnabled();
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).toBeVisible();
   const light = page.getByRole('radio', { name: 'Claro', exact: true });
   await light.focus();
   await page.keyboard.press('Space');
@@ -23,6 +29,24 @@ test('permite saltar al contenido y elegir el tema con el teclado', async ({ pag
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Oscuro', exact: true })).toBeChecked();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).not.toBeVisible();
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('el menú se despliega sin navegar y se cierra al pulsar fuera', async ({ page }) => {
+  await page.goto('/acceso');
+  const before = page.url();
+  const menu = page.getByRole('button', { name: 'Menú', exact: true });
+  await menu.click();
+  await expect(page.locator('button[aria-controls="account-menu"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(before);
+  await page.mouse.click(1, 200);
+  await expect(page.getByRole('dialog', { name: 'Menú', exact: true })).not.toBeVisible();
+  await expect(menu).toBeFocused();
+  await expect(page).toHaveURL(before);
 });
 
 test('cambia de tema aunque el navegador bloquee el almacenamiento local', async ({ page }) => {
@@ -31,7 +55,8 @@ test('cambia de tema aunque el navegador bloquee el almacenamiento local', async
   });
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/menu');
+  await page.goto('/acceso');
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
   await page.getByRole('radio', { name: 'Oscuro', exact: true }).check();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.getByRole('radio', { name: 'Claro', exact: true }).check();
@@ -45,11 +70,12 @@ test('el tema sigue al dispositivo y recuerda la elección al recargar', async (
     const page = await context.newPage();
     await page.goto('/acceso');
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
-    await page.getByRole('link', { name: 'Menú', exact: true }).click();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await page.getByRole('radio', { name: 'Claro', exact: true }).check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
     await page.reload();
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Claro', exact: true })).toBeChecked();
     await page.getByRole('radio', { name: 'Oscuro', exact: true }).check();
     await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
