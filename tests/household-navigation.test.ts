@@ -11,9 +11,9 @@ const user = { id: 'alice', name: 'Alicia', username: 'alice' };
 const first = { id: 'first', name: 'Casa A', timezone: 'UTC', role: 'owner' as const };
 const second = { ...first, id: 'second', name: 'Casa B' };
 
-async function layout(saved?: string, id?: string, authenticated = true) {
+async function layout(saved?: string, id?: string, authenticated = true, origin = 'https://example.test') {
   const cookies = { get: vi.fn(() => saved), set: vi.fn() };
-  const result = await loadLayout({ locals: { user: authenticated ? user : null }, cookies, params: { id } } as never);
+  const result = await loadLayout({ locals: { user: authenticated ? user : null }, cookies, params: { id }, url: new URL(origin) } as never);
   return { ...result, cookies };
 }
 
@@ -43,6 +43,14 @@ describe('entrada y selección de hogares', () => {
   it('descarta hogares de otra cuenta y hogares a los que ya no se pertenece', async () => {
     expect((await layout('bob:second')).activeHousehold).toEqual(first);
     expect((await layout('alice:removed')).activeHousehold).toEqual(first);
+  });
+
+  it.each([
+    ['http://127.0.0.1:4173', false],
+    ['https://example.test', true]
+  ])('guarda la preferencia del hogar con el protocolo correcto en %s', async (origin, secure) => {
+    const result = await layout(undefined, 'second', true, origin);
+    expect(result.cookies.set).toHaveBeenCalledWith('planmeal-household', 'alice:second', expect.objectContaining({ secure, httpOnly: true }));
   });
 
   it('no consulta hogares para una visita sin sesión', async () => {

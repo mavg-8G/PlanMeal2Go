@@ -19,7 +19,8 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await expect(page.getByRole('heading', { name: 'Nuestra cocina' })).toBeVisible();
     householdId = new URL(page.url()).pathname.split('/').at(-1);
     await page.getByRole('link', { name: 'Ver calendario' }).click();
-    await page.getByRole('link', { name: 'Inventario' }).click();
+    await expect(page).toHaveURL(/\/calendario(?:[?#]|$)/);
+    await page.getByRole('link', { name: 'Inventario', exact: true }).click();
     const entry = page.locator('#alta');
     await entry.getByLabel('Alimento').fill('Pechuga');
     await entry.getByLabel('Cantidad').fill('4');
@@ -27,7 +28,7 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await entry.getByRole('button', { name: 'Guardar tanda' }).click();
     await expect(page.getByText('4 piezas libres')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Calendario' }).click();
+    await page.getByRole('link', { name: 'Calendario', exact: true }).click();
     await expect(page).toHaveURL(/\/calendario(?:[?#]|$)/);
     const calendar = new URL(page.url());
     calendar.searchParams.set('semana', '2027-01-04');
@@ -45,7 +46,7 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await page.getByLabel('Fecha objetivo').fill('2027-01-06');
     await page.getByRole('button', { name: 'Guardar registro' }).click();
     await expect(page.getByText('4 porciones obtenidas y 2 servidas')).toBeVisible();
-    await page.getByRole('link', { name: 'Inventario' }).click();
+    await page.getByRole('link', { name: 'Inventario', exact: true }).click();
     await expect(page.getByText('2 piezas libres')).toBeVisible();
     await expect(page.getByText('2 porciones libres')).toBeVisible();
 
@@ -64,7 +65,7 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await expect(page.getByLabel('Cantidad usada')).toHaveValue('2');
     await page.getByLabel('Cantidad usada').fill('1');
     await page.getByRole('button', { name: 'Guardar registro' }).click();
-    await page.getByRole('link', { name: 'Inventario' }).click();
+    await page.getByRole('link', { name: 'Inventario', exact: true }).click();
     await expect(page.getByText('1 porción libre')).toBeVisible();
   } finally {
     try {

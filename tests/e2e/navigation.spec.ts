@@ -41,7 +41,7 @@ test('los accesos rápidos abren las secciones y conservan la semana al navegar'
   ]) {
     await page.goto(home.url);
     await page.getByRole('navigation', { name: 'Accesos rápidos' }).getByRole('link', { name: new RegExp(shortcut) }).click();
-    expect(new URL(page.url()).pathname).toBe(`/hogares/${home.id}${path}`);
+    await expect(page).toHaveURL((url) => url.pathname === `/hogares/${home.id}${path}`);
     await expect(nav.getByRole('link', { name: section, exact: true })).toHaveAttribute('aria-current', 'page');
   }
   await page.goto(`${home.url}/calendario?semana=2027-01-04`);
