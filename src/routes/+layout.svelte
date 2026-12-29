@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import Icon from '../lib/Icon.svelte';
@@ -7,19 +6,6 @@
   import appleIcon from '../lib/assets/apple-touch-icon.png?no-inline';
   import './app.css';
   let { children, data } = $props();
-  let installEvent = $state<(Event & { prompt: () => Promise<void> }) | null>(null);
-  let showInstallHelp = $state(false);
-  onMount(() => {
-    const onInstall = (event: Event) => { event.preventDefault(); installEvent = event as Event & { prompt: () => Promise<void> }; };
-    const onInstalled = () => { installEvent = null; showInstallHelp = false; };
-    window.addEventListener('beforeinstallprompt', onInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => { window.removeEventListener('beforeinstallprompt', onInstall); window.removeEventListener('appinstalled', onInstalled); };
-  });
-  async function installApp() {
-    if (installEvent) { await installEvent.prompt(); installEvent = null; }
-    else showInstallHelp = !showInstallHelp;
-  }
   const home = $derived(data.user && data.activeHousehold ? `/hogares/${data.activeHousehold.id}` : null);
   const week = $derived(page.url.searchParams.get('semana'));
   const weekQuery = $derived(week ? `?${new URLSearchParams({ semana: week })}` : '');
@@ -69,7 +55,6 @@
       </a>
     {/if}
     <div class="header-actions">
-      <button type="button" class="header-control" onclick={installApp} aria-label="Instalar aplicación" aria-expanded={showInstallHelp} aria-controls="install-help"><Icon name="download" size={18} /><span>Instalar</span></button>
       <a class="button secondary header-control" href="/menu" aria-label="Menú" aria-current={page.url.pathname === '/menu' ? 'page' : undefined}><Icon name="menu" size={18} /><span>Menú</span></a>
     </div>
     {#if home}
@@ -83,13 +68,6 @@
     {/if}
   </div>
 </header>
-{#if showInstallHelp}
-  <aside class="install-help" id="install-help" aria-label="Instalar aplicación">
-    <button class="install-close" type="button" onclick={() => showInstallHelp = false} aria-label="Cerrar"><Icon name="close" /></button>
-    <strong>PlanMeal2Go en tu pantalla de inicio</strong>
-    <p>En iPhone o iPad, abre esta página en Safari y toca Compartir → «Añadir a pantalla de inicio». En Android, abre el menú del navegador y elige «Instalar aplicación» o «Añadir a pantalla de inicio».</p>
-  </aside>
-{/if}
 
 <main id="contenido" tabindex="-1" class={['shell', { 'has-workspace-nav': home !== null }]}>
   {@render children()}

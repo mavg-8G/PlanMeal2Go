@@ -121,10 +121,6 @@ button:active, .button:active { transform: translateY(1px); }
 .shortcut > svg { align-self: center; color: var(--muted); }
 .shortcut:hover { border-color: var(--green); background: var(--moss); }
 .header-control { min-height: 2.75rem; padding: .55rem .8rem; font-size: .8rem; }
-.install-help { position: fixed; z-index: 30; top: 5.5rem; right: 1rem; width: min(24rem, calc(100vw - 2rem)); padding: 1.4rem 2.7rem 1.3rem 1.4rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 1rem; box-shadow: 0 15px 50px #0003; }
-.install-help p { color: var(--muted); line-height: 1.6; font-size: .9rem; margin-bottom: 0; }
-.install-close { position: absolute; right: .4rem; top: .4rem; min-height: 2rem; width: 2rem; padding: 0; background: transparent; border: 0; color: var(--ink); }
-.install-close:hover { background: var(--moss); color: var(--ink); }
 @keyframes lift-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes settle-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {
@@ -143,7 +139,6 @@ button:active, .button:active { transform: translateY(1px); }
   .header-actions { gap: .35rem; }
   .household-switch + .header-actions { margin-left: auto; }
   .header-control { min-width: 2.75rem; padding: .55rem .65rem; }
-  .header-control:first-child span { display: none; }
   .household-switch { order: 3; width: 100%; margin: 0; padding: .35rem .65rem; background: var(--canvas); }
   .household-switch .details { display: flex; align-items: center; gap: .6rem; }
   .household-switch .switch-icon { width: 1.8rem; height: 1.8rem; background: transparent; }

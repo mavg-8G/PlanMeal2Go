@@ -39,19 +39,6 @@ test('cambia de tema aunque el navegador bloquee el almacenamiento local', async
   expect(errors).toEqual([]);
 });
 
-test('permite abrir y cerrar las instrucciones para instalar la aplicación', async ({ page }) => {
-  await page.goto('/menu');
-  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
-  const install = page.getByRole('button', { name: 'Instalar aplicación', exact: true });
-  await install.click();
-  await expect(install).toHaveAttribute('aria-expanded', 'true');
-  const help = page.getByRole('complementary', { name: 'Instalar aplicación', exact: true });
-  await expect(help).toBeVisible();
-  await help.getByRole('button', { name: 'Cerrar', exact: true }).click();
-  await expect(help).toHaveCount(0);
-  await expect(install).toHaveAttribute('aria-expanded', 'false');
-});
-
 test('el tema sigue al dispositivo y recuerda la elección al recargar', async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: 'dark', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
