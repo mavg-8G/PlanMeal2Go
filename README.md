@@ -79,6 +79,8 @@ npm run build
 npm test
 ```
 
+La comprobación de componentes con TypeScript 7.1 usa `@sveltejs/ts-content-mapper`, registrado en `tsconfig.json`. Esta integración de `svelte-check` todavía se considera experimental; consulta la [documentación de Svelte sobre TypeScript 7](https://github.com/sveltejs/language-tools/blob/master/packages/svelte-check/README.md#typescript-7-experimental).
+
 Para ejecutar también las pruebas de integración y navegador, usa una instancia dedicada. Con el archivo `.env` de Compose configurado, estos comandos en Bash inician la instancia de prueba, crean su base y ejecutan las suites:
 
 ```sh
