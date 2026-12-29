@@ -22,7 +22,7 @@
     <ThemePicker compact />
     <hr />
     {#if data.user}
-      <form method="POST" action="/salir" onsubmit={close}><button class="dropdown-item" type="submit"><Icon name="logout" size={18} />Cerrar sesión</button></form>
+      <form method="POST" action="/salir"><button class="dropdown-item" type="submit"><Icon name="logout" size={18} />Cerrar sesión</button></form>
     {:else}
       <a class="dropdown-item" href="/acceso" onclick={close}><Icon name="users" size={18} />Iniciar sesión</a>
     {/if}
