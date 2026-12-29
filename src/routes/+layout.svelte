@@ -42,7 +42,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href={appleIcon} />
 </svelte:head>
 
-<a class="skip-link" href="#contenido">Saltar al contenido</a>
+<a class="skip-link" href="#contenido" tabindex="0">Saltar al contenido</a>
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" href="/">

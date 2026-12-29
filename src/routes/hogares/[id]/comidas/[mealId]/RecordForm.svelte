@@ -29,6 +29,7 @@
   <h2>{completed ? 'Corregir registro' : 'Registrar lo que se comió'}</h2>
   <form method="POST" action="?/record&registrar=1#registro" class="fields">
     <input type="hidden" name="revision" value={draft.revision} />
+    {#if message}<p class="error" role="alert">{message}</p>{/if}
     <fieldset class="diners">
       <legend>Quién comió</legend>
       {#each members as member (member.id)}
@@ -36,24 +37,26 @@
       {/each}
     </fieldset>
 
-    <fieldset class="entry-list">
-      <legend>Crudos usados o porciones servidas del inventario</legend>
-      {#each usage as row (row.key)}
-        <div class="entry fields">
-          <label>Tanda usada
-            <select name="useBatch" bind:value={row.batchId} required>
-              <option value="">Elige una tanda</option>
-              {#each options as lot (lot.id)}
-                <option value={lot.id}>{lot.name} · {lot.date} · {lot.location} · {describeFree(lot.free, lot.unit)}</option>
-              {/each}
-            </select>
-          </label>
-          <label>Cantidad usada <input name="useQuantity" inputmode="decimal" bind:value={row.quantity} required /></label>
-          <button type="button" class="secondary" onclick={() => usage = usage.filter(({ key }) => key !== row.key)}>Quitar uso</button>
-        </div>
-      {/each}
-      {#if options.length}<button type="button" class="secondary" onclick={addUsage}>Añadir tanda usada</button>{/if}
-    </fieldset>
+    {#if options.length || usage.length}
+      <fieldset class="entry-list">
+        <legend>Crudos usados o porciones servidas del inventario</legend>
+        {#each usage as row (row.key)}
+          <div class="entry fields">
+            <label>Tanda usada
+              <select name="useBatch" bind:value={row.batchId} required>
+                <option value="">Elige una tanda</option>
+                {#each options as lot (lot.id)}
+                  <option value={lot.id}>{lot.name} · {lot.date} · {lot.location} · {describeFree(lot.free, lot.unit)}</option>
+                {/each}
+              </select>
+            </label>
+            <label>Cantidad usada <input name="useQuantity" inputmode="decimal" bind:value={row.quantity} required /></label>
+            <button type="button" class="secondary" onclick={() => usage = usage.filter(({ key }) => key !== row.key)}>Quitar uso</button>
+          </div>
+        {/each}
+        {#if options.length}<button type="button" class="secondary" onclick={addUsage}>Añadir tanda usada</button>{/if}
+      </fieldset>
+    {/if}
 
     <fieldset class="entry-list">
       <legend>Preparaciones cocinadas</legend>
@@ -67,7 +70,7 @@
               <option value="leftovers">Solo sobrantes</option>
             </select>
           </label>
-          <div class="paired">
+          <div class="paired quantities">
             <label>{output.mode === 'leftovers' ? 'Porciones sobrantes' : 'Porciones que rindió'}
               <input name="outputTotal" inputmode="numeric" bind:value={output.total} required />
             </label>
@@ -96,7 +99,6 @@
       </div>
     </fieldset>
 
-    {#if message}<p class="error" role="alert">{message}</p>{/if}
     {#if affected.length}
       <div class="reassignment">
         <strong>Comidas que quedarían incompletas</strong>
@@ -109,15 +111,20 @@
 </section>
 
 <style>
-  .record-card { max-width: 46rem; margin-top: 1.2rem; }
+  .record-card { margin-bottom: 1.2rem; }
   fieldset { margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: .55rem; padding: .8rem; }
   legend { padding-inline: .25rem; font-weight: 650; }
   .diners { display: flex; gap: .55rem 1rem; flex-wrap: wrap; }
   .diners label, .reassignment label { display: flex; align-items: center; }
   input[type='checkbox'] { width: auto; accent-color: var(--green); }
   .entry-list { display: grid; gap: .75rem; }
-  .entry { padding: .6rem; background: var(--moss); border-radius: .45rem; }
+  .entry { padding: .8rem; background: var(--moss); border-radius: .45rem; }
+  @media (min-width: 48rem) {
+    .entry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .paired { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
+  .quantities { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .paired label { align-content: end; }
   .add-output { justify-content: flex-start; }
   .reassignment { padding: .8rem; background: var(--peach); border-radius: .55rem; }
 </style>

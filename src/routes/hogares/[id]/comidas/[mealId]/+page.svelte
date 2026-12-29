@@ -34,6 +34,14 @@
   </div>
 </div>
 
+{#if data.showRecord || form?.section === 'record'}
+  {#key `${data.meal.id}:${data.meal.revision}`}
+    <RecordForm draft={recordError?.draft ?? data.draft} members={data.members} batches={data.batches}
+      affected={recordError?.affected ?? []} message={recordError?.message}
+      completed={data.meal.status === 'completed'} />
+  {/key}
+{/if}
+
 {#if data.meal.status === 'planned'}
   {#if form?.section === 'plan'}<p class="error" role="alert">{form.message}</p>{/if}
   <div class="grid">
@@ -139,14 +147,6 @@
       </ul>
     {/if}
   </section>
-{/if}
-
-{#if data.showRecord || form?.section === 'record'}
-  {#key `${data.meal.id}:${data.meal.revision}`}
-    <RecordForm draft={recordError?.draft ?? data.draft} members={data.members} batches={data.batches}
-      affected={recordError?.affected ?? []} message={recordError?.message}
-      completed={data.meal.status === 'completed'} />
-  {/key}
 {/if}
 
 <style>

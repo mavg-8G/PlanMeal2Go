@@ -40,7 +40,7 @@ test('registra cuatro pechugas, cocina la mitad y reserva lo que sobró', async 
     await page.getByLabel('Tanda usada').selectOption({ label: 'Pechuga · 2027-01-05 · refrigerador · 4 piezas libres' });
     await page.getByLabel('Cantidad usada').fill('2');
     await page.getByRole('button', { name: 'Añadir preparación' }).click();
-    await page.getByLabel('Nombre de la preparación').last().fill('Pollo cocinado');
+    await page.locator('#registro').getByLabel('Nombre de la preparación').fill('Pollo cocinado');
     await page.getByLabel('Porciones que rindió').fill('4');
     await page.getByLabel('Porciones servidas').fill('2');
     await page.getByLabel('Fecha objetivo').fill('2027-01-06');
